@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"GMExtCore",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"GMExtCore",
+  "parent":{"name":"Extensions","path":"folders/Extensions.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

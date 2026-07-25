@@ -1,0 +1,10 @@
+{
+  "$GMScript":"v1",
+  "%Name":"IVideo_Wrappers",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"IVideo_Wrappers",
+  "parent":{"name":"IVideo","path":"folders/Extensions/IVideo.yy",},
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

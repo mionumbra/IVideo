@@ -1,0 +1,13 @@
+{
+  "$GMScript":"v1",
+  "%Name":"IVideoPlayer",
+  "isCompatibility":false,
+  "isDnD":false,
+  "name":"IVideoPlayer",
+  "parent":{
+    "name":"IVideo",
+    "path":"folders/Extensions/IVideo.yy",
+  },
+  "resourceType":"GMScript",
+  "resourceVersion":"2.0",
+}

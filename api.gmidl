@@ -1,0 +1,102 @@
+[gml_api]
+module IVideo;
+
+[global]
+enum IVideoState
+{
+    Closed = 0,
+    Opening = 1,
+    Ready = 2,
+    Playing = 3,
+    Paused = 4,
+    Seeking = 5,
+    Ended = 6,
+    Error = 7
+}
+
+[global]
+enum IVideoOutputLimitMode
+{
+    None = 0,
+    Contain = 1,
+    Cover = 2
+}
+
+[global]
+enum IVideoBackend
+{
+    None = 0,
+    FFmpeg = 1
+}
+
+[global, start_fn]
+function ivideo_init() : unit;
+
+[global, finish_fn]
+function ivideo_shutdown() : unit;
+
+[global, bind = typed_gml]
+function ivideo_is_supported() : bool;
+
+[global, bind = typed_gml]
+function ivideo_get_backend() : int32;
+
+[global, bind = typed_gml]
+function ivideo_open(path : string) : int32;
+
+[global, bind = typed_gml]
+function ivideo_open_ex(path : string, mode : int32, width : int32, height : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_close(handle : int32) : bool;
+
+[global, bind = typed_gml]
+function ivideo_play(handle : int32) : bool;
+
+[global, bind = typed_gml]
+function ivideo_pause(handle : int32) : bool;
+
+[global, bind = typed_gml]
+function ivideo_seek(handle : int32, seconds : real) : bool;
+
+[global, bind = typed_gml]
+function ivideo_set_external_clock(handle : int32, seconds : real, paused : bool) : bool;
+
+[global, bind = typed_gml]
+function ivideo_set_output_limit(handle : int32, mode : int32, width : int32, height : int32) : bool;
+
+[global, bind = typed_gml]
+function ivideo_get_state(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_width(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_height(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_source_width(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_source_height(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_format_generation(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_duration(handle : int32) : real;
+
+[global, bind = typed_gml]
+function ivideo_get_frame_serial(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_frame_timestamp(handle : int32) : real;
+
+[global, bind = typed_gml]
+function ivideo_get_frame_bytes(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_copy_frame(handle : int32, [type_hint = `buffer`] destination : gmval) : bool;
+
+[global, bind = typed_gml]
+function ivideo_get_error(handle : int32) : string;

@@ -1,0 +1,59 @@
+{
+  "$schema": "./extgen.schema.json",
+  "input": "./api.gmidl",
+  "root": "./",
+  "profile": "Full",
+  "gamemaker": {
+    "wrappers": {
+      "enabled": true,
+      "outputFile": "./project/scripts/IVideo_Wrappers/IVideo_Wrappers.gml"
+    },
+    "runtime": {
+      "enabled": true,
+      "outputFile": "./project/scripts/GMExtCore/GMExtCore.gml"
+    },
+    "extension": {
+      "enabled": true,
+      "mode": "patch",
+      "outputFile": "./project/extensions/IVideo/IVideo.yy",
+      "extensionName": "IVideo",
+      "extensionFileName": "IVideo.ext",
+      "patchFrameworks": true
+    },
+    "injectors": {
+      "enabled": true,
+      "outputFolder": "./project/extensions/IVideo/injectors"
+    }
+  },
+  "targets": {
+    "sourceFolder": "./native",
+    "sourceFile": "{0}_native",
+    "windows": {
+      "enabled": true,
+      "outputFolder": "./project/extensions/IVideo"
+    },
+    "android": {
+      "enabled": true,
+      "mode": "jni",
+      "outputFolder": "./project/extensions/IVideo/AndroidSource"
+    }
+  },
+  "extras": {
+    "docs": {
+      "enabled": true,
+      "outputFolder": "./docs",
+      "outputFile": "api.md",
+      "overwrite": true
+    }
+  },
+  "build": {
+    "emitCmake": true,
+    "cmake": {
+      "cppStandard": 20,
+      "cppExtensions": false,
+      "strictWarnings": true,
+      "useThirdParty": true,
+      "emitPresets": true
+    }
+  }
+}

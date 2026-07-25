@@ -1,0 +1,21 @@
+* text=auto
+
+*.gml text eol=lf
+*.gmidl text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.yy text eol=lf
+*.yyp text eol=lf
+
+*.dll binary
+*.dylib binary
+*.lib binary
+*.mp4 binary
+*.so binary
+
+# Generated/vendor-controlled text keeps upstream formatting.
+api.md whitespace=-trailing-space,-blank-at-eof
+project/.gitattributes whitespace=-trailing-space,-blank-at-eof
+project/.gitignore whitespace=-trailing-space,-blank-at-eof
+project/extensions/ExtensionCore/AndroidSource/Java/*.java whitespace=-trailing-space,-blank-at-eof
+src/native/IVideo_native.h whitespace=-blank-at-eof
