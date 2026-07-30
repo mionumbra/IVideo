@@ -19,6 +19,18 @@ surface_reset_target();
 buffer_get_surface(layout_buffer, layout_surface, 0);
 
 var _path = working_directory + "smoke.mp4";
+test_staged_path = "";
+if (os_type == os_android) {
+	test_staged_path = save_directory + "ivideo-smoke.mp4";
+	if (file_exists(test_staged_path)) file_delete(test_staged_path);
+	file_copy(_path, test_staged_path);
+	if (!file_exists(test_staged_path)) {
+		show_debug_message("IVIDEO_TEST_FAIL could not stage Android smoke asset");
+		game_end();
+		exit;
+	};
+	_path = test_staged_path;
+};
 test_first = new IVideoPlayer(_path);
 test_second = new IVideoPlayer(_path, IVideoOutputLimitMode.Contain, 160, 120);
 

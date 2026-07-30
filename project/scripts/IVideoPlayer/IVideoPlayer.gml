@@ -1,6 +1,8 @@
 function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _limit_width = 0, _limit_height = 0) constructor {
 	handle = -1;
 	path = "";
+	supported = ivideo_is_supported();
+	backend = ivideo_get_backend();
 	buffer = -1;
 	frame_surface = -1;
 	output_surface = -1;
@@ -9,12 +11,42 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 	height = 0;
 	source_width = 0;
 	source_height = 0;
+	duration = 0;
+	state = IVideoState.Closed;
 	limit_mode = IVideoOutputLimitMode.None;
 	limit_width = 0;
 	limit_height = 0;
 	format_generation = 0;
 	serial = -1;
+	timestamp = -1;
+	last_clock = 0;
+	last_paused = false;
+	last_error = "";
 	error_reported = false;
+
+	static __syncState = function() {
+		state = (handle > 0) ? ivideo_get_state(handle) : IVideoState.Closed;
+		duration = (handle > 0) ? ivideo_get_duration(handle) : 0;
+		if (state != IVideoState.Error) last_error = "";
+		return(state);
+	};
+
+	static __releaseFrameResources = function() {
+		if (surface_exists(frame_surface)) surface_free(frame_surface);
+		if (surface_exists(output_surface)) surface_free(output_surface);
+		if (buffer_exists(buffer)) buffer_delete(buffer);
+		buffer = -1;
+		frame_surface = -1;
+		output_surface = -1;
+		surface = -1;
+		width = 0;
+		height = 0;
+		source_width = 0;
+		source_height = 0;
+		format_generation = 0;
+		serial = -1;
+		timestamp = -1;
+	};
 
 	static setOutputLimit = function(_mode = IVideoOutputLimitMode.None, _width = 0, _height = 0) {
 		if ((_mode != IVideoOutputLimitMode.None) && (_mode != IVideoOutputLimitMode.Contain) && (_mode != IVideoOutputLimitMode.Cover)) {
@@ -32,31 +64,83 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 		limit_mode = _mode;
 		limit_width = _normal_width;
 		limit_height = _normal_height;
-		serial = -1;
+		__releaseFrameResources();
 		return(true);
 	};
 
 	static open = function(_path) {
 		close();
-		// if (!file_exists(_path)) then return(false);
+		if (!supported) {
+			last_error = "IVideo backend is not supported on this target";
+			return(false);
+		};
+		if (!file_exists(_path)) {
+			last_error = "Video file does not exist: " + string(_path);
+			return(false);
+		};
 		handle = ivideo_open_ex(_path, limit_mode, limit_width, limit_height);
-		if (handle <= 0) then return(false);
+		if (handle <= 0) {
+			last_error = ivideo_get_error(handle);
+			return(false);
+		};
 		path = _path;
+		last_error = "";
+		error_reported = false;
+		__syncState();
 		return(true);
 	};
 
+	static reopen = function() {
+		if (path == "") return(false);
+		var _path = path;
+		return(open(_path));
+	};
+
+	static play = function() {
+		if (handle <= 0) return(false);
+		var _ok = ivideo_play(handle);
+		__syncState();
+		return(_ok);
+	};
+
+	static pause = function() {
+		if (handle <= 0) return(false);
+		var _ok = ivideo_pause(handle);
+		__syncState();
+		return(_ok);
+	};
+
+	static seek = function(_seconds) {
+		if (handle <= 0) return(false);
+		var _target = max(0, _seconds);
+		var _ok = ivideo_seek(handle, _target);
+		if (_ok) {
+			last_clock = _target;
+			serial = -1;
+			timestamp = -1;
+		};
+		__syncState();
+		return(_ok);
+	};
+
 	static update = function(_seconds, _paused = false) {
-		if (handle <= 0) then return(false);
-		var _state = ivideo_get_state(handle);
+		if (handle <= 0) {
+			__syncState();
+			return(false);
+		};
+		last_clock = max(0, _seconds);
+		last_paused = _paused;
+		var _state = __syncState();
 		if (_state == IVideoState.Error) {
 			if (!error_reported) {
-				show_debug_message("[IVideo] " + ivideo_get_error(handle));
+				last_error = ivideo_get_error(handle);
+				show_debug_message("[IVideo] " + last_error);
 				error_reported = true;
 			};
 			return(false);
 		};
 
-		if (!ivideo_set_external_clock(handle, max(0, _seconds), _paused)) then return(false);
+		if (!ivideo_set_external_clock(handle, last_clock, _paused)) then return(false);
 		var _generation = ivideo_get_format_generation(handle);
 		var _width = ivideo_get_width(handle);
 		var _height = ivideo_get_height(handle);
@@ -66,6 +150,11 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 		if (format_generation != _generation) {
 			format_generation = _generation;
 			serial = -1;
+		};
+
+		if ((surface >= 0) && !surface_exists(surface)) {
+			__releaseFrameResources();
+			format_generation = _generation;
 		};
 
 		if (!buffer_exists(buffer) || (buffer_get_size(buffer) != _bytes)) {
@@ -126,46 +215,53 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 			if (_fallback) {
 				var _previous_target = surface_get_target();
 				surface_set_target(output_surface);
+				draw_clear_alpha(c_black, 0);
 				draw_surface_stretched(frame_surface, 0, 0, width, height);
 				if (surface_exists(_previous_target)) surface_set_target(_previous_target);
 				else surface_reset_target();
 			};
 			serial = _serial;
+			timestamp = ivideo_get_frame_timestamp(handle);
 		};
+		__syncState();
 		return(surface_exists(surface) && (serial > 0));
 	};
 
 	static ready = function() {
-		var _state = getState();
+		var _state = __syncState();
 		return((handle > 0) && (_state != IVideoState.Closed) && (_state != IVideoState.Error)
 			&& surface_exists(surface) && (serial > 0));
 	};
 
 	static getState = function() {
-		return((handle > 0) ? ivideo_get_state(handle) : IVideoState.Closed);
+		return(__syncState());
 	};
 
 	static getTimestamp = function() {
-		return((handle > 0) ? ivideo_get_frame_timestamp(handle) : -1);
+		if (handle <= 0) return(-1);
+		timestamp = ivideo_get_frame_timestamp(handle);
+		return(timestamp);
+	};
+
+	static getDuration = function() {
+		__syncState();
+		return(duration);
+	};
+
+	static getError = function() {
+		if (handle > 0) last_error = ivideo_get_error(handle);
+		return(last_error);
 	};
 
 	static close = function() {
 		if (handle > 0) ivideo_close(handle);
-		if (surface_exists(frame_surface)) surface_free(frame_surface);
-		if (surface_exists(output_surface)) surface_free(output_surface);
-		if (buffer_exists(buffer)) buffer_delete(buffer);
+		__releaseFrameResources();
 		handle = -1;
 		path = "";
-		buffer = -1;
-		frame_surface = -1;
-		output_surface = -1;
-		surface = -1;
-		width = 0;
-		height = 0;
-		source_width = 0;
-		source_height = 0;
-		format_generation = 0;
-		serial = -1;
+		duration = 0;
+		state = IVideoState.Closed;
+		last_clock = 0;
+		last_paused = false;
 		error_reported = false;
 	};
 

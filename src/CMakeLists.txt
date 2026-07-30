@@ -46,15 +46,4 @@ target_include_directories(${PROJECT_NAME} PRIVATE "${SRC_DIR}")
 
 if(WIN32)
   target_compile_options(${PROJECT_NAME} PRIVATE /utf-8)
-elseif(ANDROID)
-  add_custom_command(OUTPUT "${CMAKE_SOURCE_DIR}/project/extensions/IVideo/IVideo.so"
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-      "$<TARGET_FILE:${PROJECT_NAME}>"
-      "${CMAKE_SOURCE_DIR}/project/extensions/IVideo/IVideo.so"
-    COMMENT "Copying Android GameMaker proxy library"
-  )
-  add_custom_target(ivideo_android_proxy ALL
-    DEPENDS "${CMAKE_SOURCE_DIR}/project/extensions/IVideo/IVideo.so"
-  )
-  add_dependencies(ivideo_android_proxy ${PROJECT_NAME})
 endif()

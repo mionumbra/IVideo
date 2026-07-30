@@ -19,6 +19,16 @@ if (!(Test-Path -LiteralPath $Video)) {
     }
 }
 
+$offsetVideo = [IO.Path]::Combine(
+    [IO.Path]::GetTempPath(),
+    "ivideo-smoke-offset-$([Guid]::NewGuid().ToString('N')).mp4")
+
+try {
+& ffmpeg -hide_banner -loglevel error -y -itsoffset 2 -i $Video -c copy -copyts $offsetVideo
+if ($LASTEXITCODE -ne 0) {
+    throw "Failed to generate non-zero-start smoke video"
+}
+
 $escapedDll = $Dll.Replace("\", "\\")
 $source = @"
 using System;
@@ -70,10 +80,12 @@ Add-Type -TypeDefinition $source
 [IVideoSmokeNative]::Init() | Out-Null
 $first = [IVideoSmokeNative]::Open($Video)
 $second = [IVideoSmokeNative]::OpenEx($Video, 1, 160, 120)
+$offset = [IVideoSmokeNative]::Open($offsetVideo)
 
 try {
-    if ($first -le 0 -or $second -le 0 -or $first -eq $second) {
-        throw "Invalid handles: $first, $second"
+    if ($first -le 0 -or $second -le 0 -or $offset -le 0 `
+        -or $first -eq $second -or $first -eq $offset -or $second -eq $offset) {
+        throw "Invalid handles: $first, $second, $offset"
     }
 
     $deadline = [DateTime]::UtcNow.AddSeconds(5)
@@ -81,12 +93,25 @@ try {
         Start-Sleep -Milliseconds 20
         $firstState = [IVideoSmokeNative]::State($first)
         $secondState = [IVideoSmokeNative]::State($second)
-    } while (($firstState -eq 1 -or $secondState -eq 1) -and [DateTime]::UtcNow -lt $deadline)
+        $offsetState = [IVideoSmokeNative]::State($offset)
+    } while (($firstState -eq 1 -or $secondState -eq 1 -or $offsetState -eq 1) `
+        -and [DateTime]::UtcNow -lt $deadline)
 
     [IVideoSmokeNative]::Clock($first, 0.5, 0) | Out-Null
     [IVideoSmokeNative]::Clock($second, 1.0, 0) | Out-Null
+    [IVideoSmokeNative]::Clock($offset, 0.0, 1) | Out-Null
     Start-Sleep -Milliseconds 250
     [IVideoSmokeNative]::Clock($first, 0.5, 1) | Out-Null
+
+    $offsetFirstDeadline = [DateTime]::UtcNow.AddSeconds(5)
+    do {
+        Start-Sleep -Milliseconds 20
+        [IVideoSmokeNative]::Clock($offset, 0.0, 1) | Out-Null
+        $offsetFirstTimestamp = [IVideoSmokeNative]::FrameTimestamp($offset)
+    } while ($offsetFirstTimestamp -lt 0 -and [DateTime]::UtcNow -lt $offsetFirstDeadline)
+    if ($offsetFirstTimestamp -lt 0 -or $offsetFirstTimestamp -gt 0.10) {
+        throw "Non-zero stream start was not normalized: $offsetFirstTimestamp"
+    }
 
     $width = [int][IVideoSmokeNative]::Width($first)
     $height = [int][IVideoSmokeNative]::Height($first)
@@ -141,6 +166,20 @@ try {
             throw "Seek did not present the requested time: $seekTimestamp"
         }
 
+        if ([IVideoSmokeNative]::Seek($offset, 1.25) -ne 1) {
+            throw "Seek on non-zero-start video was rejected"
+        }
+        [IVideoSmokeNative]::Clock($offset, 1.25, 1) | Out-Null
+        $offsetSeekDeadline = [DateTime]::UtcNow.AddSeconds(5)
+        do {
+            Start-Sleep -Milliseconds 20
+            [IVideoSmokeNative]::Clock($offset, 1.25, 1) | Out-Null
+            $offsetSeekTimestamp = [IVideoSmokeNative]::FrameTimestamp($offset)
+        } while ($offsetSeekTimestamp -lt 1.20 -and [DateTime]::UtcNow -lt $offsetSeekDeadline)
+        if ($offsetSeekTimestamp -lt 1.20 -or $offsetSeekTimestamp -gt 1.30) {
+            throw "Seek on non-zero-start video used the wrong timeline: $offsetSeekTimestamp"
+        }
+
         if ([IVideoSmokeNative]::SetOutputLimit($second, 0, 0, 0) -ne 1) {
             throw "Runtime output reconfiguration was rejected"
         }
@@ -156,7 +195,7 @@ try {
             throw "Runtime output reconfiguration failed: ${reconfiguredWidth}x${reconfiguredHeight}, $reconfiguredBytes bytes"
         }
 
-        "IVideo smoke passed: handles=$first,$second source=${sourceWidth}x${sourceHeight} limited=${limitedWidth}x${limitedHeight} limitedBytes=$limitedBytes reconfigured=${reconfiguredWidth}x${reconfiguredHeight} serial=$serial timestamp=$timestamp seekTimestamp=$seekTimestamp sampleSum=$sum"
+        "IVideo smoke passed: handles=$first,$second,$offset source=${sourceWidth}x${sourceHeight} limited=${limitedWidth}x${limitedHeight} limitedBytes=$limitedBytes reconfigured=${reconfiguredWidth}x${reconfiguredHeight} serial=$serial timestamp=$timestamp seekTimestamp=$seekTimestamp offsetFirstTimestamp=$offsetFirstTimestamp offsetSeekTimestamp=$offsetSeekTimestamp sampleSum=$sum"
     } finally {
         [Runtime.InteropServices.Marshal]::FreeHGlobal($arguments)
         [Runtime.InteropServices.Marshal]::FreeHGlobal($destination)
@@ -164,5 +203,11 @@ try {
 } finally {
     if ($first -gt 0) { [IVideoSmokeNative]::Close($first) | Out-Null }
     if ($second -gt 0) { [IVideoSmokeNative]::Close($second) | Out-Null }
+    if ($offset -gt 0) { [IVideoSmokeNative]::Close($offset) | Out-Null }
     [IVideoSmokeNative]::Shutdown() | Out-Null
+}
+} finally {
+    if (Test-Path -LiteralPath $offsetVideo) {
+        Remove-Item -LiteralPath $offsetVideo -Force
+    }
 }

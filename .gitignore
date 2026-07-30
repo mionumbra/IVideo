@@ -8,6 +8,7 @@ project/scripts/IVideo_Wrappers/IVideo_Wrappers.gml
 project/scripts/GMExtCore/GMExtCore.gml
 
 # Build and package output
+.deps/
 build/
 out/
 /docs

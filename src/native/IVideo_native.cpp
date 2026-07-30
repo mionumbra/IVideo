@@ -33,16 +33,23 @@ public:
     Player(std::string path, OutputLimit outputLimit)
         : path_(std::move(path)), outputLimit_(outputLimit) {}
 
-    ~Player() { close(); }
+    ~Player()
+    {
+        close();
+        decoder_.setInterruptFlag(nullptr);
+    }
 
     void start()
     {
+        stopRequested_.store(false, std::memory_order_relaxed);
+        decoder_.setInterruptFlag(&stopRequested_);
         state_.store(IVideoState::Opening);
         worker_ = std::thread(&Player::workerMain, this);
     }
 
     void close()
     {
+        stopRequested_.store(true, std::memory_order_relaxed);
         {
             std::lock_guard lock(mutex_);
             if (stop_) {
@@ -290,9 +297,16 @@ private:
     void workerMain()
     {
         try {
+            OutputLimit initialOutputLimit;
+            {
+                std::lock_guard lock(mutex_);
+                initialOutputLimit = outputLimit_;
+            }
             std::string openError;
-            if (!decoder_.open(path_, outputLimit_, openError)) {
-                setError(std::move(openError));
+            if (!decoder_.open(path_, initialOutputLimit, openError)) {
+                if (!stopRequested_.load(std::memory_order_relaxed)) {
+                    setError(std::move(openError));
+                }
                 return;
             }
             updateFormatFromDecoder();
@@ -358,10 +372,13 @@ private:
                 }
 
                 bool ended = false;
+                bool formatChanged = false;
                 std::shared_ptr<Frame> frame;
                 std::string decodeError;
-                if (!decoder_.readFrame(frame, ended, decodeError)) {
-                    setError(std::move(decodeError));
+                if (!decoder_.readFrame(frame, ended, formatChanged, decodeError)) {
+                    if (!stopRequested_.load(std::memory_order_relaxed)) {
+                        setError(std::move(decodeError));
+                    }
                     break;
                 }
 
@@ -378,6 +395,16 @@ private:
                 }
                 if (!frame) {
                     continue;
+                }
+
+                if (formatChanged) {
+                    std::lock_guard lock(mutex_);
+                    if (decodeGeneration != seekGeneration_ || seekPending_ || reconfigurePending_) {
+                        continue;
+                    }
+                    frames_.clear();
+                    presentedFrame_.reset();
+                    updateFormatFromDecoder();
                 }
 
                 {
@@ -419,6 +446,7 @@ private:
     std::atomic<std::int32_t> sourceWidth_{0};
     std::atomic<std::int32_t> sourceHeight_{0};
     std::atomic<double> durationSeconds_{0.0};
+    std::atomic_bool stopRequested_{false};
 
     bool stop_ = false;
     bool paused_ = true;

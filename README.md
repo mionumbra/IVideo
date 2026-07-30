@@ -74,17 +74,37 @@ This repository now prefers vendored FFmpeg SDKs under `vendor/ffmpeg/<platform>
 
 FFmpeg SDK payloads are intentionally not committed. Populate the documented `vendor/ffmpeg` layout locally or set `FFMPEG_ROOT` before configuring. See `vendor/ffmpeg/README.md`.
 
+If you want a smaller FFmpeg SDK than the stock upstream builds, use the repo's minimal profile guidance in `vendor/ffmpeg/MINIMAL_PROFILES.md`. A Windows helper script is available at `vendor/ffmpeg/build_windows_minimal.ps1`.
+
+The recommended Windows build is a single `IVideo.dll` with the trimmed FFmpeg backend and MSVC runtime linked statically. Build it from a Visual Studio developer environment with:
+
+```powershell
+pwsh -File tools/build_windows_single_dll.ps1 -Clean -RunGameMaker
+```
+
+The script runs the Windows Release pipeline in order: static FFmpeg SDK preparation under the ignored `.deps` and `vendor/ffmpeg/windows-x64-static` directories, native extension build, stale runtime cleanup, PE dependency validation, `tests/smoke.ps1`, `gm-cli compile`, and optional `gm-cli run` with `IVIDEO_TEST_AUTO_EXIT=1`. Pass `-RegenerateBindings` only when `api.gmidl` or generator configuration changed; it runs `extgen --config config.json` before building. Use `-SkipFFmpegBuild` to relink against an already prepared static SDK. If cloning fails because a configured local Git proxy is unavailable, use `-IgnoreGitProxy`. The resulting `project/extensions/IVideo/IVideo.dll` is the only Windows extension binary required by the GameMaker project.
+
 Generated native bindings and GML wrappers are also not committed. Run `extgen --config config.json` after cloning and before compiling the GameMaker test project.
 
-For Android, the expected layout is `vendor/ffmpeg/android/<abi>/{include,lib}`. The current local presets target `arm64-v8a` and `x86_64`.
+The recommended Android Release build also embeds a trimmed static FFmpeg backend. Build both enabled ABIs with:
+
+```powershell
+pwsh -File tools/build_android_single_so.ps1 -Clean
+```
+
+The script prepares `vendor/ffmpeg/android-static/<abi>`, links with section garbage collection, hides archive symbols, strips the Release ELF, removes stale FFmpeg `.so` files, and verifies that each ABI directory contains only `libIVideo.so` with no shared `libav*` or `libsw*` dependency. Android requires one ELF per ABI, so `arm64-v8a` and `x86_64` each receive their own single `libIVideo.so`. Pass `-RegenerateBindings` only when the GMIDL or generator configuration changed. If cloning FFmpeg fails because a configured local Git proxy is unavailable, rerun with `-IgnoreGitProxy`; the override applies only to that clone process.
+
+Dynamic Android SDKs under `vendor/ffmpeg/android/<abi>` remain available for development by configuring `IVIDEO_LINK_FFMPEG_STATIC=OFF` and `IVIDEO_BUNDLE_FFMPEG_RUNTIME=ON`.
 
 For Apple targets, the expected layouts are `vendor/ffmpeg/macos/{include,lib}` and `vendor/ffmpeg/ios/{include,lib}`.
 
-Android arm64 builds use `D:\android\sdk\ndk\27.0.12077973` and copy `libIVideo.so` to `project/extensions/IVideo/AndroidSource/libs/arm64-v8a`:
+For a manual local ARM64 build against a prepared static SDK:
 
 ```powershell
-$env:PATH = 'D:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;' + $env:PATH
-cmake --preset android-arm64-release --fresh
+cmake --preset android-arm64-release --fresh `
+  -DFFMPEG_ROOT=vendor/ffmpeg/android-static/arm64-v8a `
+  -DIVIDEO_LINK_FFMPEG_STATIC=ON `
+  -DIVIDEO_BUNDLE_FFMPEG_RUNTIME=OFF
 cmake --build --preset android-arm64-release
 ```
 
@@ -128,6 +148,10 @@ Call `player.setOutputLimit(mode, width, height)` to change the mode at runtime.
 Output limiting is requested directly on the FFmpeg conversion stage before frames enter the native RGBA queue. This reduces the native frame queue, RGBA conversion output, extension frame copy, GameMaker Buffer, Surface upload, and subsequent rendering costs. If the backend rejects the requested output size, `IVideoPlayer` retains a GML scaling fallback for correct output dimensions.
 
 `IVideoPlayer.update()` must be called from the GameMaker main thread. It may create or update GameMaker buffers and surfaces. The normal native path only uploads one negotiated output surface; the GML fallback path temporarily targets its private fallback surface and restores the previous target afterward.
+
+The player also exposes `open()`, `reopen()`, `play()`, `pause()`, `seek()`, `getState()`, `getDuration()`, `getTimestamp()`, and `getError()`. Its public `state`, `duration`, `timestamp`, `supported`, and `backend` fields are kept in sync with the native extension. Volatile Surfaces are recreated automatically after device or window events invalidate them.
+
+The recommended Windows and Android Release packages embed FFmpeg in the extension binary, so no external FFmpeg DLLs or `.so` files are required. Dynamic FFmpeg linkage remains available for development with `IVIDEO_LINK_FFMPEG_STATIC=OFF`; its runtime files can be staged with `IVIDEO_BUNDLE_FFMPEG_RUNTIME=ON`.
 
 ## GameMaker Test Project
 
