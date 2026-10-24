@@ -88,6 +88,39 @@
         },
         {
           "$GMExtensionFunction": "",
+          "%Name": "__ivideo_set_gpu_context",
+          "argCount": 2,
+          "args": [
+            1,
+            2
+          ],
+          "documentation": "@param {Pointer} _arg_buffer\r\n@param {Real} _arg_buffer_length\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_set_gpu_context",
+          "help": "",
+          "hidden": true,
+          "kind": 4,
+          "name": "__ivideo_set_gpu_context",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "ivideo_get_gpu_status",
+          "argCount": 0,
+          "args": [],
+          "documentation": "@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_get_gpu_status",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "ivideo_get_gpu_status",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
           "%Name": "ivideo_open",
           "argCount": 1,
           "args": [
@@ -207,6 +240,112 @@
           "hidden": false,
           "kind": 4,
           "name": "ivideo_set_external_clock",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "ivideo_update",
+          "argCount": 3,
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "documentation": "@param {Real} handle\r\n@param {Real} seconds\r\n@param {Real} paused\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_update",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "ivideo_update",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "ivideo_bind_surface",
+          "argCount": 1,
+          "args": [
+            2
+          ],
+          "documentation": "@param {Real} handle\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_bind_surface",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "ivideo_bind_surface",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "__ivideo_bind_upload_buffer",
+          "argCount": 2,
+          "args": [
+            1,
+            2
+          ],
+          "documentation": "@param {Pointer} _arg_buffer\r\n@param {Real} _arg_buffer_length\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_bind_upload_buffer",
+          "help": "",
+          "hidden": true,
+          "kind": 4,
+          "name": "__ivideo_bind_upload_buffer",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "__ivideo_bind_status_buffer",
+          "argCount": 2,
+          "args": [
+            1,
+            2
+          ],
+          "documentation": "@param {Pointer} _arg_buffer\r\n@param {Real} _arg_buffer_length\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_bind_status_buffer",
+          "help": "",
+          "hidden": true,
+          "kind": 4,
+          "name": "__ivideo_bind_status_buffer",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "ivideo_get_decode_backend",
+          "argCount": 1,
+          "args": [
+            2
+          ],
+          "documentation": "@param {Real} handle\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_get_decode_backend",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "ivideo_get_decode_backend",
+          "resourceType": "GMExtensionFunction",
+          "resourceVersion": "2.0",
+          "returnType": 2
+        },
+        {
+          "$GMExtensionFunction": "",
+          "%Name": "ivideo_get_present_mode",
+          "argCount": 1,
+          "args": [
+            2
+          ],
+          "documentation": "@param {Real} handle\r\n@returns {Real}",
+          "externalName": "__EXT_NATIVE__ivideo_get_present_mode",
+          "help": "",
+          "hidden": false,
+          "kind": 4,
+          "name": "ivideo_get_present_mode",
           "resourceType": "GMExtensionFunction",
           "resourceVersion": "2.0",
           "returnType": 2

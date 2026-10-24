@@ -11,7 +11,10 @@ project/scripts/GMExtCore/GMExtCore.gml
 .deps/
 build/
 out/
-/docs
+# extgen-generated API docs are ignored; hand-written docs are tracked.
+/docs/
+!/docs/
+/docs/api.md
 /generated
 /dist
 /release
@@ -38,3 +41,17 @@ vendor/ffmpeg/**/share/
 # GameMaker and local tooling caches
 .gmcache/
 project/.gmcache/
+
+# Benchmark harness generated artifacts (regenerate with bench/sync_project.ps1
+# and bench/make_media.ps1; raw per-run output lives under bench/results/raw/)
+bench/media/
+bench/project/.gmcache/
+bench/project/extensions/
+bench/project/scripts/
+bench/project/datafiles/*
+!bench/project/datafiles/.gitkeep
+bench/results/raw/
+
+# Standalone GPU probe build output and generated test clips
+spike/out/
+spike/media/

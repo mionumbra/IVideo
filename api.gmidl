@@ -29,6 +29,24 @@ enum IVideoBackend
     FFmpeg = 1
 }
 
+[global]
+enum IVideoDecodeBackend
+{
+    None = 0,
+    Software = 1,
+    D3D11VA = 2,
+    VideoToolbox = 3,
+    MediaCodec = 4
+}
+
+[global]
+enum IVideoPresentMode
+{
+    None = 0,
+    SurfaceGPU = 1,
+    BufferCPU = 2
+}
+
 [global, start_fn]
 function ivideo_init() : unit;
 
@@ -40,6 +58,20 @@ function ivideo_is_supported() : bool;
 
 [global, bind = typed_gml]
 function ivideo_get_backend() : int32;
+
+// -----------------------------------------------------------------------------
+// GPU context (Windows DX11 first). GML obtains the raw pointers from
+// os_get_info(): video_d3d11_device / video_d3d11_context / video_d3d11_swapchain.
+// Must be called once after ivideo_init(), before opening players, to enable the
+// hardware-decode + GPU-present path. Returns false when no GPU backend exists
+// for this target; players then use the CPU fallback.
+// -----------------------------------------------------------------------------
+[global, bind = typed_gml]
+function ivideo_set_gpu_context([type_hint = `pointer`] device : gmval, [type_hint = `pointer`] context : gmval, [type_hint = `pointer`] swapchain : gmval) : bool;
+
+// 0 = no GPU backend, 1 = GPU backend initialised.
+[global, bind = typed_gml]
+function ivideo_get_gpu_status() : int32;
 
 [global, bind = typed_gml]
 function ivideo_open(path : string) : int32;
@@ -61,6 +93,67 @@ function ivideo_seek(handle : int32, seconds : real) : bool;
 
 [global, bind = typed_gml]
 function ivideo_set_external_clock(handle : int32, seconds : real, paused : bool) : bool;
+
+// Hot path. Advances the clock, selects the newest due frame, and presents it:
+//   GPU path: writes the decoded frame straight into the surface bound with
+//             ivideo_bind_surface (ID3D11VideoProcessor blit, no CPU copy).
+//   CPU path: writes the converted RGBA frame into the upload slot reported in
+//             the low bits of the packed return value.
+// Returns a packed double < 2^53, or -1.0 for an invalid/closed handle.
+// Encoding (LSB first):
+//   bits 0..31   frame serial (0 = no frame yet)
+//   bits 32..43  format generation (12 bits, wraps)
+//   bits 44..45  CPU upload slot (0..3, 0 on GPU path)
+//   bit  46      this call presented a new frame
+//   bit  47      playing
+//   bit  48      ended
+//   bit  49      error state
+//   bit  50      GPU presentation path active
+//   bit  51      seeking
+//   bit  52      GPU output surface needs (re)binding
+[global, bind = typed_gml]
+function ivideo_update(handle : int32, seconds : real, paused : bool) : real;
+
+// GPU output binding. Call while the destination surface is the active target:
+//   surface_set_target(surf); draw_flush(); ok = ivideo_bind_surface(handle); surface_reset_target();
+// Cache the pending output texture on the native side. Returns:
+//   1 = bound (GPU presentation enabled for this handle)
+//   0 = GPU presentation not available, keep the CPU path
+//  -1 = error
+[global, bind = typed_gml]
+function ivideo_bind_surface(handle : int32) : int32;
+
+// CPU fallback presentation. Buffer must be sized slots * frame_bytes where
+// frame_bytes comes from the status buffer. Returns the slot count (>= 1) or 0.
+// Native writes each presented frame directly into slot * frame_bytes; GML then
+// uploads with buffer_set_surface(buffer, surface, slot * frame_bytes) only when
+// the packed update value reports a new frame.
+[global, bind = typed_gml]
+function ivideo_bind_upload_buffer(handle : int32, [type_hint = `buffer`] buffer : gmval) : int32;
+
+// Per-player status buffer, written by ivideo_update. Buffer size >= 64 bytes.
+// Layout (little endian):
+//   0  f64 presented frame timestamp (seconds, -1 = none)
+//   8  f64 duration (seconds)
+//  16  i32 source width
+//  20  i32 source height
+//  24  i32 output width
+//  28  i32 output height
+//  32  i32 frame bytes
+//  36  i32 frame serial
+//  40  i32 format generation
+//  44  i32 decode backend (IVideoDecodeBackend)
+//  48  f64 frame rate (fps)
+//  56  i32 present mode (IVideoPresentMode)
+//  60  i32 uploaded slot (last presented CPU slot)
+[global, bind = typed_gml]
+function ivideo_bind_status_buffer(handle : int32, [type_hint = `buffer`] buffer : gmval) : bool;
+
+[global, bind = typed_gml]
+function ivideo_get_decode_backend(handle : int32) : int32;
+
+[global, bind = typed_gml]
+function ivideo_get_present_mode(handle : int32) : int32;
 
 [global, bind = typed_gml]
 function ivideo_set_output_limit(handle : int32, mode : int32, width : int32, height : int32) : bool;

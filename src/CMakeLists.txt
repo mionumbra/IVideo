@@ -23,7 +23,7 @@ set(EXT_PUBLIC_HEADERS_TVOS
 # User implementation sources per platform (editable template)
 # =============================================================================
 if(WIN32)
-  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.cpp")
+  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.cpp" "${SRC_DIR}/native/gpu/*.cpp")
 
 elseif(APPLE)
   if(CMAKE_OSX_SYSROOT MATCHES "iphone")
@@ -31,14 +31,14 @@ elseif(APPLE)
   elseif(CMAKE_OSX_SYSROOT MATCHES "appletv")
     file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/tvos/*.mm" "${SRC_DIR}/tvos/*.cpp" "${SRC_DIR}/tvos/*.swift")
   else()
-    file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.mm" "${SRC_DIR}/native/*.cpp" "${SRC_DIR}/native/*.swift")
+    file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.mm" "${SRC_DIR}/native/*.cpp" "${SRC_DIR}/native/*.swift" "${SRC_DIR}/native/gpu/*.mm" "${SRC_DIR}/native/gpu/*.cpp")
   endif()
 
 elseif(ANDROID)
-  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/android/*.cpp" "${SRC_DIR}/native/*.cpp")
+  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/android/*.cpp" "${SRC_DIR}/native/*.cpp" "${SRC_DIR}/native/gpu/*.cpp")
 
 elseif(UNIX)
-  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.cpp")
+  file(GLOB TARGET_SRCS CONFIGURE_DEPENDS "${SRC_DIR}/native/*.cpp" "${SRC_DIR}/native/gpu/*.cpp")
 endif()
 
 target_sources(${PROJECT_NAME} PRIVATE ${TARGET_SRCS})
