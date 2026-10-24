@@ -1,0 +1,254 @@
+{
+  "modes": {
+    "seek": {
+      "stderr_tail": null,
+      "crashed": false,
+      "cpu_percent": 160.7,
+      "mode": "seek",
+      "dll_hash_after": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "result": {
+        "tool": "IVideoBench-v1",
+        "tag": "seek-matrix-drain1",
+        "mode": "seek",
+        "extra": {},
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p24_60s.mp4",
+        "error": "",
+        "failures": [],
+        "result_path": "",
+        "supported": 1.0,
+        "runner": {
+          "measured_frames": 0.0,
+          "warmup_frames": 0.0,
+          "measured_wall_ms": 4960.064,
+          "frame_delta_us": {
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0
+          },
+          "update_total_us": {
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "fps": 0.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ]
+        },
+        "streams": [
+          {
+            "update_us": {
+              "min": 0.0,
+              "p50": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0,
+              "sum": 0.0,
+              "count": 0.0,
+              "avg": 0.0
+            },
+            "new_frames": 0.0,
+            "info": {
+              "valid": false
+            },
+            "index": 0.0
+          }
+        ],
+        "backend": 1.0,
+        "seek": {
+          "us": {
+            "min": 655466.0,
+            "p50": 968392.0,
+            "p90": 1043341.0,
+            "p95": 1043341.0,
+            "p99": 1043341.0,
+            "max": 1392447.0,
+            "sum": 4934236.0,
+            "count": 5.0,
+            "avg": 986847.2
+          },
+          "targets": [
+            1.0,
+            3.5,
+            6.0,
+            8.5,
+            11.0
+          ],
+          "total": 5.0,
+          "failures": 0.0
+        }
+      },
+      "exit_code": 0,
+      "stdout_tail": [
+        "Peak memory used = 11201078 (0x00aaea36) bytes 10.68MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1/5 target=1",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1 hit_us=1392465",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2/5 target=3.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2 hit_us=874603",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3/5 target=6",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3 hit_us=968409",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4/5 target=8.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4 hit_us=1043358",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5/5 target=11",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5 hit_us=655482",
+        "IVIDEO_BENCH_PROGRESS mode=seek finished ops=5",
+        "IVIDEO_BENCH_RESULT {\"tool\":\"IVideoBench-v1\",\"tag\":\"seek-matrix-drain1\",\"mode\":\"seek\",\"extra\":{},\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p24_60s.mp4\",\"error\":\"\",\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\seek-matrix-drain1\\\\IVideoBench_seek-matrix-drain1_seek.json\",\"supported\":1.0,\"runner\":{\"measured_frames\":0.0,\"warmup_frames\":0.0,\"measured_wall_ms\":4960.0640000000003,\"frame_delta_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"update_total_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"fps\":0.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0]},\"streams\":[{\"update_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"new_frames\":0.0,\"info\":{\"valid\":false},\"index\":0.0}],\"backend\":1.0,\"seek\":{\"us\":{\"min\":655466.0,\"p50\":968392.0,\"p90\":1043341.0,\"p95\":1043341.0,\"p99\":1043341.0,\"max\":1392447.0,\"sum\":4934236.0,\"count\":5.0,\"avg\":986847.19999999995},\"targets\":[1.0,3.5,6.0,8.5,11.0],\"total\":5.0,\"failures\":0.0}}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 59 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "crash_dir": "",
+      "media": "1080p24_60s.mp4",
+      "cpu_total_ms": 9906.2,
+      "foreign_runner_pids": [],
+      "timed_out": false,
+      "cpu_samples": [
+        15.6,
+        93.8,
+        187.5,
+        296.9,
+        515.6,
+        765.6,
+        984.4,
+        1203.1,
+        1390.6,
+        1578.1,
+        1828.1,
+        2046.9,
+        2296.9,
+        2515.6,
+        2703.1,
+        2890.6,
+        3078.1,
+        3296.9,
+        3531.2,
+        3750.0,
+        3968.8,
+        4156.2,
+        4281.2,
+        4500.0,
+        4718.8,
+        4937.5,
+        5187.5,
+        5437.5,
+        5656.2,
+        5671.9,
+        5796.9,
+        6031.2,
+        6250.0,
+        6468.8,
+        6687.5,
+        6890.6,
+        7046.9,
+        7234.4,
+        7250.0,
+        7437.5,
+        7656.2,
+        7875.0,
+        8093.8,
+        8312.5,
+        8453.1,
+        8640.6,
+        8765.6,
+        8812.5,
+        8875.0,
+        9093.8,
+        9312.5,
+        9531.2,
+        9750.0,
+        9859.4,
+        9906.2
+      ],
+      "wall_ms": 6163.4,
+      "dll_hash_before": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "streams": 1,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\seek-matrix-drain1\\IVideoBench_seek-matrix-drain1_seek.stdout.log"
+    }
+  },
+  "metadata": {
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "assets": "live",
+    "tool": "tests/bench.ps1",
+    "wer_localdumps": true,
+    "extension_dll": {
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll",
+      "sha256": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "built": "2026-10-24T23:16:03.3650586+08:00",
+      "size": 108544
+    },
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "tag": "seek-matrix-drain1",
+    "machine": {
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+      "total_memory_mb": 18359.0,
+      "cores": 4,
+      "powershell": "7.6.7",
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "logical_processors": 8,
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ]
+    },
+    "ffmpeg_runtimes": [
+      {
+        "name": "avcodec-60.dll",
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A"
+      },
+      {
+        "name": "avformat-60.dll",
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77"
+      },
+      {
+        "name": "avutil-58.dll",
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B"
+      },
+      {
+        "name": "swscale-7.dll",
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2"
+      },
+      {
+        "name": "swresample-4.dll",
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77"
+      }
+    ],
+    "git_branch": "main",
+    "timestamp": "2026-10-24T23:18:07.3725165+08:00",
+    "modes_requested": [
+      "seek"
+    ],
+    "extra_env": {
+      "IVIDEO_SEEK_DRAIN": "1",
+      "IVIDEO_DEBUG_LOG": "1"
+    }
+  }
+}

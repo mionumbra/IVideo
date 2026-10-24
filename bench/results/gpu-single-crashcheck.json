@@ -1,0 +1,257 @@
+{
+  "modes": {
+    "1080p60-single": {
+      "media": "1080p60.mp4",
+      "timed_out": false,
+      "crash_dir": "",
+      "wall_ms": 8458.2,
+      "streams": 1,
+      "exit_code": 0,
+      "mode": "1080p60-single",
+      "foreign_runner_pids": [],
+      "cpu_samples": [
+        0.0,
+        156.2,
+        265.6,
+        375.0,
+        468.8,
+        687.5,
+        843.8,
+        968.8,
+        1078.1,
+        1250.0,
+        1359.4,
+        1515.6,
+        1531.2,
+        1609.4,
+        1609.4,
+        1734.4,
+        1734.4,
+        1781.2,
+        1781.2,
+        1843.8,
+        1843.8,
+        1875.0,
+        1921.9,
+        1953.1,
+        2015.6,
+        2015.6,
+        2062.5,
+        2062.5,
+        2109.4,
+        2109.4,
+        2156.2,
+        2156.2,
+        2265.6,
+        2265.6,
+        2328.1,
+        2328.1,
+        2359.4,
+        2359.4,
+        2375.0,
+        2406.2,
+        2406.2,
+        2437.5,
+        2453.1,
+        2468.8,
+        2468.8,
+        2531.2,
+        2531.2,
+        2578.1,
+        2578.1,
+        2625.0,
+        2625.0,
+        2656.2,
+        2656.2,
+        2671.9,
+        2718.8,
+        2781.2,
+        2781.2,
+        2828.1,
+        2828.1,
+        2843.8,
+        2875.0,
+        2906.2,
+        2906.2,
+        2937.5,
+        2937.5,
+        2937.5,
+        3015.6,
+        3015.6,
+        3046.9,
+        3140.6
+      ],
+      "result": {
+        "tool": "IVideoBench-v1",
+        "tag": "gpu-single-crashcheck",
+        "mode": "1080p60-single",
+        "extra": {},
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p60.mp4",
+        "error": "",
+        "failures": [],
+        "result_path": "",
+        "supported": 1.0,
+        "runner": {
+          "measured_frames": 300.0,
+          "warmup_frames": 60.0,
+          "measured_wall_ms": 4984.786,
+          "frame_delta_us": {
+            "min": 15122.0,
+            "p50": 16658.0,
+            "p90": 17436.0,
+            "p95": 17665.0,
+            "p99": 18121.0,
+            "max": 18578.0,
+            "sum": 5000491.0,
+            "count": 300.0,
+            "avg": 16668.303333333333
+          },
+          "update_total_us": {
+            "min": 259.0,
+            "p50": 563.0,
+            "p90": 833.0,
+            "p95": 935.0,
+            "p99": 1212.0,
+            "max": 1769.0,
+            "sum": 175941.0,
+            "count": 300.0,
+            "avg": 586.47
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "fps": 60.18312521339933,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ]
+        },
+        "streams": [
+          {
+            "present_mode": 1,
+            "index": 0.0,
+            "update_us": {
+              "min": 259.0,
+              "p50": 563.0,
+              "p90": 833.0,
+              "p95": 935.0,
+              "p99": 1212.0,
+              "max": 1769.0,
+              "sum": 175941.0,
+              "count": 300.0,
+              "avg": 586.47
+            },
+            "new_frames": 300.0,
+            "info": {
+              "height": 1080,
+              "state": 3.0,
+              "serial": 362,
+              "source_width": 1920,
+              "timestamp": 7.5666667,
+              "source_height": 1080,
+              "duration": 12.0,
+              "valid": true,
+              "width": 1920
+            },
+            "frame_rate": 60.000240000960005,
+            "decode_backend": 2
+          }
+        ],
+        "backend": 1.0
+      },
+      "dll_hash_before": "E2185B0304B5B65E1BA64CB93F41F62B26FCB7910CAA85B1BC6998B3CC0AD764",
+      "dll_hash_after": "E2185B0304B5B65E1BA64CB93F41F62B26FCB7910CAA85B1BC6998B3CC0AD764",
+      "stdout_tail": [
+        "CreateColPairs took 0.000000s 1 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 7278788 (0x006f10c4) bytes 6.94MB",
+        "Free memory = 6289944 (0x005ffa18) bytes 6.00MB",
+        "Peak memory used = 11201078 (0x00aaea36) bytes 10.68MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=60/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=120/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=180/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=240/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=300/300",
+        "IVIDEO_BENCH_RESULT {\"tool\":\"IVideoBench-v1\",\"tag\":\"gpu-single-crashcheck\",\"mode\":\"1080p60-single\",\"extra\":{},\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p60.mp4\",\"error\":\"\",\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\gpu-single-crashcheck\\\\IVideoBench_gpu-single-crashcheck_1080p60-single.json\",\"supported\":1.0,\"runner\":{\"measured_frames\":300.0,\"warmup_frames\":60.0,\"measured_wall_ms\":4984.7860000000001,\"frame_delta_us\":{\"min\":15122.0,\"p50\":16658.0,\"p90\":17436.0,\"p95\":17665.0,\"p99\":18121.0,\"max\":18578.0,\"sum\":5000491.0,\"count\":300.0,\"avg\":16668.303333333333},\"update_total_us\":{\"min\":259.0,\"p50\":563.0,\"p90\":833.0,\"p95\":935.0,\"p99\":1212.0,\"max\":1769.0,\"sum\":175941.0,\"count\":300.0,\"avg\":586.47000000000003},\"game_fps\":60.0,\"display_refresh\":60.0,\"fps\":60.183125213399329,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0]},\"streams\":[{\"present_mode\":1,\"index\":0.0,\"update_us\":{\"min\":259.0,\"p50\":563.0,\"p90\":833.0,\"p95\":935.0,\"p99\":1212.0,\"max\":1769.0,\"sum\":175941.0,\"count\":300.0,\"avg\":586.47000000000003},\"new_frames\":300.0,\"info\":{\"height\":1080,\"state\":3.0,\"serial\":362,\"source_width\":1920,\"timestamp\":7.5666666999999999,\"source_height\":1080,\"duration\":12.0,\"valid\":true,\"width\":1920},\"frame_rate\":60.000240000960005,\"decode_backend\":2}],\"backend\":1.0}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 59 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "crashed": false,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\gpu-single-crashcheck\\IVideoBench_gpu-single-crashcheck_1080p60-single.stdout.log",
+      "stderr_tail": null,
+      "cpu_percent": 37.1,
+      "cpu_total_ms": 3140.6
+    }
+  },
+  "metadata": {
+    "extension_dll": {
+      "built": "2026-10-24T23:06:20.0761636+08:00",
+      "size": 105984,
+      "sha256": "E2185B0304B5B65E1BA64CB93F41F62B26FCB7910CAA85B1BC6998B3CC0AD764",
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll"
+    },
+    "tool": "tests/bench.ps1",
+    "modes_requested": [
+      "1080p60-single"
+    ],
+    "wer_localdumps": true,
+    "machine": {
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+      "total_memory_mb": 18359.0,
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ],
+      "cores": 4,
+      "powershell": "7.6.7",
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "logical_processors": 8
+    },
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "tag": "gpu-single-crashcheck",
+    "extra_env": {
+      "IVIDEO_DEBUG_LOG": "1"
+    },
+    "assets": "live",
+    "git_branch": "main",
+    "ffmpeg_runtimes": [
+      {
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A",
+        "name": "avcodec-60.dll"
+      },
+      {
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77",
+        "name": "avformat-60.dll"
+      },
+      {
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B",
+        "name": "avutil-58.dll"
+      },
+      {
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2",
+        "name": "swscale-7.dll"
+      },
+      {
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77",
+        "name": "swresample-4.dll"
+      }
+    ],
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "timestamp": "2026-10-24T23:08:53.0228530+08:00"
+  }
+}

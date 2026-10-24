@@ -1,0 +1,1098 @@
+{
+  "modes": {
+    "1080p60-single": {
+      "mode": "1080p60-single",
+      "stdout_tail": [
+        "CreateColPairs took 0.000000s 0 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 6315709 (0x00605ebd) bytes 6.02MB",
+        "Free memory = 6301432 (0x006026f8) bytes 6.01MB",
+        "Peak memory used = 11160354 (0x00aa4b22) bytes 10.64MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=60/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=120/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=180/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=240/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-single frame=300/300",
+        "IVIDEO_BENCH_RESULT {\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_1080p60-single.json\",\"extra\":{},\"runner\":{\"measured_frames\":300.0,\"warmup_frames\":60.0,\"measured_wall_ms\":4984.21,\"frame_delta_us\":{\"count\":300.0,\"avg\":16667.663333333334,\"min\":9568.0,\"p50\":16642.0,\"p90\":17448.0,\"p95\":17808.0,\"p99\":21567.0,\"max\":22747.0,\"sum\":5000299.0},\"update_total_us\":{\"count\":300.0,\"avg\":5309.7633333333333,\"min\":35.0,\"p50\":5573.0,\"p90\":7301.0,\"p95\":7710.0,\"p99\":8729.0,\"max\":9652.0,\"sum\":1592929.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":60.190080273503725},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":300.0,\"avg\":5309.7633333333333,\"min\":35.0,\"p50\":5573.0,\"p90\":7301.0,\"p95\":7710.0,\"p99\":8729.0,\"max\":9652.0,\"sum\":1592929.0},\"new_frames\":271.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":332.0,\"timestamp\":5.6333333000000003,\"state\":3.0,\"duration\":12.0}}],\"backend\":1.0,\"supported\":1.0,\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"1080p60-single\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p60.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 1,
+      "exit_code": 0,
+      "wall_ms": 6783.5,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_1080p60-single.stdout.log",
+      "cpu_samples": [
+        0.0,
+        140.6,
+        250.0,
+        312.5,
+        421.9,
+        625.0,
+        875.0,
+        1125.0,
+        1312.5,
+        1546.9,
+        1765.6,
+        1968.8,
+        2203.1,
+        2453.1,
+        2609.4,
+        2890.6,
+        3140.6,
+        3343.8,
+        3531.2,
+        3765.6,
+        3953.1,
+        4234.4,
+        4421.9,
+        4671.9,
+        4843.8,
+        5078.1,
+        5343.8,
+        5578.1,
+        5765.6,
+        6031.2,
+        6281.2,
+        6562.5,
+        6812.5,
+        7062.5,
+        7250.0,
+        7500.0,
+        7796.9,
+        8046.9,
+        8296.9,
+        8843.8,
+        9078.1,
+        9421.9,
+        9609.4,
+        9875.0,
+        10078.1,
+        10296.9,
+        10531.2,
+        10781.2,
+        10968.8,
+        11156.2,
+        11421.9,
+        11656.2,
+        11890.6,
+        11984.4
+      ],
+      "result": {
+        "failures": [],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 300.0,
+          "warmup_frames": 60.0,
+          "measured_wall_ms": 4984.21,
+          "frame_delta_us": {
+            "count": 300.0,
+            "avg": 16667.663333333334,
+            "min": 9568.0,
+            "p50": 16642.0,
+            "p90": 17448.0,
+            "p95": 17808.0,
+            "p99": 21567.0,
+            "max": 22747.0,
+            "sum": 5000299.0
+          },
+          "update_total_us": {
+            "count": 300.0,
+            "avg": 5309.763333333333,
+            "min": 35.0,
+            "p50": 5573.0,
+            "p90": 7301.0,
+            "p95": 7710.0,
+            "p99": 8729.0,
+            "max": 9652.0,
+            "sum": 1592929.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 60.190080273503725
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 300.0,
+              "avg": 5309.763333333333,
+              "min": 35.0,
+              "p50": 5573.0,
+              "p90": 7301.0,
+              "p95": 7710.0,
+              "p99": 8729.0,
+              "max": 9652.0,
+              "sum": 1592929.0
+            },
+            "new_frames": 271.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 332.0,
+              "timestamp": 5.6333333,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "1080p60-single",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p60.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 11984.4,
+      "media": "1080p60.mp4",
+      "timed_out": false,
+      "cpu_percent": 176.7
+    },
+    "open": {
+      "mode": "open",
+      "stdout_tail": [
+        "IVIDEO_BENCH_PROGRESS mode=open op=6/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=7/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=8/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=9/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=10/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=11/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=12/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=13/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=14/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=15/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=16/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=17/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=18/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=19/20",
+        "IVIDEO_BENCH_PROGRESS mode=open op=20/20",
+        "IVIDEO_BENCH_RESULT {\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_open.json\",\"extra\":{},\"runner\":{\"measured_frames\":0.0,\"warmup_frames\":0.0,\"measured_wall_ms\":3665.2890000000002,\"frame_delta_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"update_total_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":0.0},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"new_frames\":0.0,\"info\":{\"valid\":false}}],\"backend\":1.0,\"supported\":1.0,\"open\":{\"failures\":0.0,\"total\":20.0,\"us\":{\"count\":20.0,\"avg\":113020.60000000001,\"min\":88629.0,\"p50\":101418.0,\"p90\":142441.0,\"p95\":144180.0,\"p99\":144180.0,\"max\":187984.0,\"sum\":2260412.0}},\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"open\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p24_60s.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 1,
+      "exit_code": 0,
+      "wall_ms": 4087.9,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_open.stdout.log",
+      "cpu_samples": [
+        0.0,
+        109.4,
+        218.8,
+        312.5,
+        390.6,
+        484.4,
+        687.5,
+        906.2,
+        1125.0,
+        1296.9,
+        1578.1,
+        1781.2,
+        2015.6,
+        2234.4,
+        2500.0,
+        2812.5,
+        3093.8,
+        3328.1,
+        3671.9,
+        3984.4,
+        4218.8,
+        4468.8,
+        4671.9,
+        5000.0,
+        5234.4,
+        5421.9,
+        5500.0
+      ],
+      "result": {
+        "failures": [],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 0.0,
+          "warmup_frames": 0.0,
+          "measured_wall_ms": 3665.289,
+          "frame_delta_us": {
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0
+          },
+          "update_total_us": {
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 0.0
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 0.0,
+              "avg": 0.0,
+              "min": 0.0,
+              "p50": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0,
+              "sum": 0.0
+            },
+            "new_frames": 0.0,
+            "info": {
+              "valid": false
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "open": {
+          "failures": 0.0,
+          "total": 20.0,
+          "us": {
+            "count": 20.0,
+            "avg": 113020.6,
+            "min": 88629.0,
+            "p50": 101418.0,
+            "p90": 142441.0,
+            "p95": 144180.0,
+            "p99": 144180.0,
+            "max": 187984.0,
+            "sum": 2260412.0
+          }
+        },
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "open",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p24_60s.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 5500.0,
+      "media": "1080p24_60s.mp4",
+      "timed_out": false,
+      "cpu_percent": 134.5
+    },
+    "seek": {
+      "mode": "seek",
+      "stdout_tail": [
+        "Peak memory used = 11160354 (0x00aa4b22) bytes 10.64MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1/5 target=1",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1 hit_us=652399",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2/5 target=3.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2 TIMEOUT last_ts=3.17",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3/5 target=6",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3 TIMEOUT last_ts=3.08",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4/5 target=8.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4 TIMEOUT last_ts=3.17",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5/5 target=11",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5 hit_us=386686",
+        "IVIDEO_BENCH_PROGRESS mode=seek finished ops=5",
+        "IVIDEO_BENCH_RESULT {\"seek\":{\"failures\":3.0,\"total\":5.0,\"us\":{\"count\":2.0,\"avg\":519523.0,\"min\":386662.0,\"p50\":386662.0,\"p90\":386662.0,\"p95\":386662.0,\"p99\":386662.0,\"max\":652384.0,\"sum\":1039046.0},\"targets\":[1.0,3.5,6.0,8.5,11.0]},\"failures\":[\"seek 1 timed out (ts=3.17)\",\"seek 2 timed out (ts=3.08)\",\"seek 3 timed out (ts=3.17)\"],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_seek.json\",\"extra\":{},\"runner\":{\"measured_frames\":0.0,\"warmup_frames\":0.0,\"measured_wall_ms\":7203.7520000000004,\"frame_delta_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"update_total_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":0.0},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":0.0,\"avg\":0.0,\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0},\"new_frames\":0.0,\"info\":{\"valid\":false}}],\"backend\":1.0,\"supported\":1.0,\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"seek\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p24_60s.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 1,
+      "exit_code": 0,
+      "wall_ms": 8560.5,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_seek.stdout.log",
+      "cpu_samples": [
+        0.0,
+        93.8,
+        187.5,
+        296.9,
+        390.6,
+        484.4,
+        1000.0,
+        1281.2,
+        1578.1,
+        1906.2,
+        2218.8,
+        2484.4,
+        2812.5,
+        3046.9,
+        3546.9,
+        3937.5,
+        4265.6,
+        4546.9,
+        4890.6,
+        5125.0,
+        5375.0,
+        5812.5,
+        6015.6,
+        6312.5,
+        6515.6,
+        6750.0,
+        6953.1,
+        7171.9,
+        7421.9,
+        7703.1,
+        7968.8,
+        8203.1,
+        8390.6,
+        8640.6,
+        8828.1,
+        9062.5,
+        9296.9,
+        9484.4,
+        9734.4,
+        9968.8,
+        10359.4,
+        10562.5,
+        10812.5,
+        10984.4,
+        11187.5,
+        11375.0,
+        11625.0,
+        11921.9,
+        12140.6,
+        12390.6,
+        12625.0,
+        12859.4,
+        13062.5,
+        13281.2,
+        13484.4,
+        13671.9,
+        13921.9,
+        14187.5,
+        14312.5,
+        14406.2
+      ],
+      "result": {
+        "seek": {
+          "failures": 3.0,
+          "total": 5.0,
+          "us": {
+            "count": 2.0,
+            "avg": 519523.0,
+            "min": 386662.0,
+            "p50": 386662.0,
+            "p90": 386662.0,
+            "p95": 386662.0,
+            "p99": 386662.0,
+            "max": 652384.0,
+            "sum": 1039046.0
+          },
+          "targets": [
+            1.0,
+            3.5,
+            6.0,
+            8.5,
+            11.0
+          ]
+        },
+        "failures": [
+          "seek 1 timed out (ts=3.17)",
+          "seek 2 timed out (ts=3.08)",
+          "seek 3 timed out (ts=3.17)"
+        ],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 0.0,
+          "warmup_frames": 0.0,
+          "measured_wall_ms": 7203.752,
+          "frame_delta_us": {
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0
+          },
+          "update_total_us": {
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 0.0
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 0.0,
+              "avg": 0.0,
+              "min": 0.0,
+              "p50": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0,
+              "sum": 0.0
+            },
+            "new_frames": 0.0,
+            "info": {
+              "valid": false
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "seek",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p24_60s.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 14406.2,
+      "media": "1080p24_60s.mp4",
+      "timed_out": false,
+      "cpu_percent": 168.3
+    },
+    "4k60-single": {
+      "mode": "4k60-single",
+      "stdout_tail": [
+        "Run_Start",
+        "Done g_EffectsManager.Init()",
+        "Done RenderStateManager",
+        "CreateColPairs took 0.000000s 0 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 6316171 (0x0060608b) bytes 6.02MB",
+        "Free memory = 6301368 (0x006026b8) bytes 6.01MB",
+        "Peak memory used = 11160354 (0x00aa4b22) bytes 10.64MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=4k60-single frame=60/120",
+        "IVIDEO_BENCH_PROGRESS mode=4k60-single frame=120/120",
+        "IVIDEO_BENCH_RESULT {\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_4k60-single.json\",\"extra\":{},\"runner\":{\"measured_frames\":120.0,\"warmup_frames\":30.0,\"measured_wall_ms\":2076.3719999999998,\"frame_delta_us\":{\"count\":120.0,\"avg\":17425.891666666666,\"min\":6396.0,\"p50\":17033.0,\"p90\":23506.0,\"p95\":26373.0,\"p99\":27806.0,\"max\":33438.0,\"sum\":2091107.0},\"update_total_us\":{\"count\":120.0,\"avg\":4647.6333333333332,\"min\":29.0,\"p50\":43.0,\"p90\":22152.0,\"p95\":24100.0,\"p99\":26816.0,\"max\":32337.0,\"sum\":557716.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":57.793112216885994},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":120.0,\"avg\":4647.6333333333332,\"min\":29.0,\"p50\":43.0,\"p90\":22152.0,\"p95\":24100.0,\"p99\":26816.0,\"max\":32337.0,\"sum\":557716.0},\"new_frames\":25.0,\"info\":{\"valid\":true,\"width\":3840.0,\"height\":2160.0,\"source_width\":3840.0,\"source_height\":2160.0,\"serial\":31.0,\"timestamp\":0.5,\"state\":3.0,\"duration\":12.0}}],\"backend\":1.0,\"supported\":1.0,\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"4k60-single\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\2160p60_hevc.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 1,
+      "exit_code": 0,
+      "wall_ms": 4570.8,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_4k60-single.stdout.log",
+      "cpu_samples": [
+        0.0,
+        62.5,
+        203.1,
+        390.6,
+        453.1,
+        531.2,
+        687.5,
+        890.6,
+        1015.6,
+        1156.2,
+        1562.5,
+        1812.5,
+        2093.8,
+        2312.5,
+        2625.0,
+        2828.1,
+        3031.2,
+        3250.0,
+        3484.4,
+        3765.6,
+        3968.8,
+        4171.9,
+        4453.1,
+        4609.4,
+        4828.1,
+        5171.9,
+        5390.6,
+        5437.5,
+        5531.2
+      ],
+      "result": {
+        "failures": [],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 120.0,
+          "warmup_frames": 30.0,
+          "measured_wall_ms": 2076.372,
+          "frame_delta_us": {
+            "count": 120.0,
+            "avg": 17425.891666666666,
+            "min": 6396.0,
+            "p50": 17033.0,
+            "p90": 23506.0,
+            "p95": 26373.0,
+            "p99": 27806.0,
+            "max": 33438.0,
+            "sum": 2091107.0
+          },
+          "update_total_us": {
+            "count": 120.0,
+            "avg": 4647.633333333333,
+            "min": 29.0,
+            "p50": 43.0,
+            "p90": 22152.0,
+            "p95": 24100.0,
+            "p99": 26816.0,
+            "max": 32337.0,
+            "sum": 557716.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 57.793112216885994
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 120.0,
+              "avg": 4647.633333333333,
+              "min": 29.0,
+              "p50": 43.0,
+              "p90": 22152.0,
+              "p95": 24100.0,
+              "p99": 26816.0,
+              "max": 32337.0,
+              "sum": 557716.0
+            },
+            "new_frames": 25.0,
+            "info": {
+              "valid": true,
+              "width": 3840.0,
+              "height": 2160.0,
+              "source_width": 3840.0,
+              "source_height": 2160.0,
+              "serial": 31.0,
+              "timestamp": 0.5,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "4k60-single",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\2160p60_hevc.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 5531.2,
+      "media": "2160p60_hevc.mp4",
+      "timed_out": false,
+      "cpu_percent": 121.0
+    },
+    "1080p60-2way": {
+      "mode": "1080p60-2way",
+      "stdout_tail": [
+        "CreateColPairs took 0.000000s 0 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 6340328 (0x0060bee8) bytes 6.05MB",
+        "Free memory = 6300480 (0x00602340) bytes 6.01MB",
+        "Peak memory used = 11160866 (0x00aa4d22) bytes 10.64MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-2way frame=60/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-2way frame=120/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-2way frame=180/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-2way frame=240/300",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-2way frame=300/300",
+        "IVIDEO_BENCH_RESULT {\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_1080p60-2way.json\",\"extra\":{},\"runner\":{\"measured_frames\":300.0,\"warmup_frames\":60.0,\"measured_wall_ms\":5051.7600000000002,\"frame_delta_us\":{\"count\":300.0,\"avg\":16855.486666666668,\"min\":9617.0,\"p50\":16702.0,\"p90\":20758.0,\"p95\":21983.0,\"p99\":30185.0,\"max\":37878.0,\"sum\":5056646.0},\"update_total_us\":{\"count\":300.0,\"avg\":10357.73,\"min\":49.0,\"p50\":11917.0,\"p90\":17200.0,\"p95\":18017.0,\"p99\":20693.0,\"max\":21840.0,\"sum\":3107319.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":59.385243954582165},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":300.0,\"avg\":5872.833333333333,\"min\":33.0,\"p50\":7264.0,\"p90\":9592.0,\"p95\":10337.0,\"p99\":11291.0,\"max\":13302.0,\"sum\":1761850.0},\"new_frames\":219.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":268.0,\"timestamp\":4.5666666999999999,\"state\":3.0,\"duration\":12.0}},{\"index\":1.0,\"update_us\":{\"count\":300.0,\"avg\":4484.8966666666665,\"min\":15.0,\"p50\":5899.0,\"p90\":8662.0,\"p95\":9641.0,\"p99\":11827.0,\"max\":13402.0,\"sum\":1345469.0},\"new_frames\":183.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":231.0,\"timestamp\":4.0333332999999998,\"state\":3.0,\"duration\":12.0}}],\"backend\":1.0,\"supported\":1.0,\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"1080p60-2way\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p60.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 2,
+      "exit_code": 0,
+      "wall_ms": 7430.7,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_1080p60-2way.stdout.log",
+      "cpu_samples": [
+        0.0,
+        78.1,
+        171.9,
+        265.6,
+        328.1,
+        406.2,
+        671.9,
+        3859.4,
+        6359.4,
+        7140.6,
+        14515.6,
+        17140.6,
+        18671.9,
+        19250.0,
+        19359.4
+      ],
+      "result": {
+        "failures": [],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 300.0,
+          "warmup_frames": 60.0,
+          "measured_wall_ms": 5051.76,
+          "frame_delta_us": {
+            "count": 300.0,
+            "avg": 16855.486666666668,
+            "min": 9617.0,
+            "p50": 16702.0,
+            "p90": 20758.0,
+            "p95": 21983.0,
+            "p99": 30185.0,
+            "max": 37878.0,
+            "sum": 5056646.0
+          },
+          "update_total_us": {
+            "count": 300.0,
+            "avg": 10357.73,
+            "min": 49.0,
+            "p50": 11917.0,
+            "p90": 17200.0,
+            "p95": 18017.0,
+            "p99": 20693.0,
+            "max": 21840.0,
+            "sum": 3107319.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 59.385243954582165
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 300.0,
+              "avg": 5872.833333333333,
+              "min": 33.0,
+              "p50": 7264.0,
+              "p90": 9592.0,
+              "p95": 10337.0,
+              "p99": 11291.0,
+              "max": 13302.0,
+              "sum": 1761850.0
+            },
+            "new_frames": 219.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 268.0,
+              "timestamp": 4.5666667,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          },
+          {
+            "index": 1.0,
+            "update_us": {
+              "count": 300.0,
+              "avg": 4484.8966666666665,
+              "min": 15.0,
+              "p50": 5899.0,
+              "p90": 8662.0,
+              "p95": 9641.0,
+              "p99": 11827.0,
+              "max": 13402.0,
+              "sum": 1345469.0
+            },
+            "new_frames": 183.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 231.0,
+              "timestamp": 4.0333333,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "1080p60-2way",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p60.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 19359.4,
+      "media": "1080p60.mp4",
+      "timed_out": false,
+      "cpu_percent": 260.5
+    },
+    "1080p60-4way": {
+      "mode": "1080p60-4way",
+      "stdout_tail": [
+        "Run_Start",
+        "Done g_EffectsManager.Init()",
+        "Done RenderStateManager",
+        "CreateColPairs took 0.000000s 1 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 6389274 (0x00617e1a) bytes 6.09MB",
+        "Free memory = 6298576 (0x00601bd0) bytes 6.01MB",
+        "Peak memory used = 11162914 (0x00aa5522) bytes 10.65MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-4way frame=60/150",
+        "IVIDEO_BENCH_PROGRESS mode=1080p60-4way frame=120/150",
+        "IVIDEO_BENCH_RESULT {\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\baseline-pre-refactor\\\\IVideoBench_baseline-pre-refactor_1080p60-4way.json\",\"extra\":{},\"runner\":{\"measured_frames\":150.0,\"warmup_frames\":60.0,\"measured_wall_ms\":7978.7060000000001,\"frame_delta_us\":{\"count\":150.0,\"avg\":53101.846666666665,\"min\":37161.0,\"p50\":52051.0,\"p90\":61043.0,\"p95\":64862.0,\"p99\":68737.0,\"max\":177080.0,\"sum\":7965277.0},\"update_total_us\":{\"count\":150.0,\"avg\":50319.786666666667,\"min\":35698.0,\"p50\":50286.0,\"p90\":59101.0,\"p95\":62730.0,\"p99\":63962.0,\"max\":68334.0,\"sum\":7547968.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0],\"fps\":18.800041009156121},\"streams\":[{\"index\":0.0,\"update_us\":{\"count\":150.0,\"avg\":14210.786666666667,\"min\":7431.0,\"p50\":13746.0,\"p90\":18036.0,\"p95\":19238.0,\"p99\":21507.0,\"max\":22123.0,\"sum\":2131618.0},\"new_frames\":150.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":277.0,\"timestamp\":6.1500000000000004,\"state\":3.0,\"duration\":12.0}},{\"index\":1.0,\"update_us\":{\"count\":150.0,\"avg\":12735.186666666666,\"min\":5935.0,\"p50\":12560.0,\"p90\":16068.0,\"p95\":16468.0,\"p99\":19202.0,\"max\":20535.0,\"sum\":1910278.0},\"new_frames\":150.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":275.0,\"timestamp\":5.9333333000000001,\"state\":3.0,\"duration\":12.0}},{\"index\":2.0,\"update_us\":{\"count\":150.0,\"avg\":11843.173333333334,\"min\":6871.0,\"p50\":11737.0,\"p90\":15181.0,\"p95\":15885.0,\"p99\":16925.0,\"max\":18814.0,\"sum\":1776476.0},\"new_frames\":150.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":287.0,\"timestamp\":6.9166667000000004,\"state\":3.0,\"duration\":12.0}},{\"index\":3.0,\"update_us\":{\"count\":150.0,\"avg\":11530.639999999999,\"min\":5226.0,\"p50\":11393.0,\"p90\":14955.0,\"p95\":16235.0,\"p99\":18918.0,\"max\":21171.0,\"sum\":1729596.0},\"new_frames\":150.0,\"info\":{\"valid\":true,\"width\":1920.0,\"height\":1080.0,\"source_width\":1920.0,\"source_height\":1080.0,\"serial\":299.0,\"timestamp\":7.0,\"state\":3.0,\"duration\":12.0}}],\"backend\":1.0,\"supported\":1.0,\"tool\":\"IVideoBench-v1\",\"tag\":\"baseline-pre-refactor\",\"mode\":\"1080p60-4way\",\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p60.mp4\",\"error\":\"\"}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 53 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "streams": 4,
+      "exit_code": 0,
+      "wall_ms": 12929.0,
+      "stderr_tail": null,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\baseline-pre-refactor\\IVideoBench_baseline-pre-refactor_1080p60-4way.stdout.log",
+      "cpu_samples": [
+        0.0,
+        78.1,
+        218.8,
+        328.1,
+        421.9,
+        468.8,
+        4093.8,
+        5375.0,
+        14187.5,
+        16718.8,
+        17500.0,
+        18468.8,
+        22859.4,
+        23468.8,
+        24015.6,
+        24546.9,
+        25171.9,
+        25781.2,
+        27781.2,
+        36234.4,
+        49406.2,
+        50109.4,
+        51000.0,
+        52859.4,
+        53265.6,
+        54781.2,
+        55609.4,
+        56640.6,
+        56734.4
+      ],
+      "result": {
+        "failures": [],
+        "result_path": "",
+        "extra": {},
+        "runner": {
+          "measured_frames": 150.0,
+          "warmup_frames": 60.0,
+          "measured_wall_ms": 7978.706,
+          "frame_delta_us": {
+            "count": 150.0,
+            "avg": 53101.846666666665,
+            "min": 37161.0,
+            "p50": 52051.0,
+            "p90": 61043.0,
+            "p95": 64862.0,
+            "p99": 68737.0,
+            "max": 177080.0,
+            "sum": 7965277.0
+          },
+          "update_total_us": {
+            "count": 150.0,
+            "avg": 50319.78666666667,
+            "min": 35698.0,
+            "p50": 50286.0,
+            "p90": 59101.0,
+            "p95": 62730.0,
+            "p99": 63962.0,
+            "max": 68334.0,
+            "sum": 7547968.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ],
+          "fps": 18.80004100915612
+        },
+        "streams": [
+          {
+            "index": 0.0,
+            "update_us": {
+              "count": 150.0,
+              "avg": 14210.786666666667,
+              "min": 7431.0,
+              "p50": 13746.0,
+              "p90": 18036.0,
+              "p95": 19238.0,
+              "p99": 21507.0,
+              "max": 22123.0,
+              "sum": 2131618.0
+            },
+            "new_frames": 150.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 277.0,
+              "timestamp": 6.15,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          },
+          {
+            "index": 1.0,
+            "update_us": {
+              "count": 150.0,
+              "avg": 12735.186666666666,
+              "min": 5935.0,
+              "p50": 12560.0,
+              "p90": 16068.0,
+              "p95": 16468.0,
+              "p99": 19202.0,
+              "max": 20535.0,
+              "sum": 1910278.0
+            },
+            "new_frames": 150.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 275.0,
+              "timestamp": 5.9333333,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          },
+          {
+            "index": 2.0,
+            "update_us": {
+              "count": 150.0,
+              "avg": 11843.173333333334,
+              "min": 6871.0,
+              "p50": 11737.0,
+              "p90": 15181.0,
+              "p95": 15885.0,
+              "p99": 16925.0,
+              "max": 18814.0,
+              "sum": 1776476.0
+            },
+            "new_frames": 150.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 287.0,
+              "timestamp": 6.9166667,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          },
+          {
+            "index": 3.0,
+            "update_us": {
+              "count": 150.0,
+              "avg": 11530.64,
+              "min": 5226.0,
+              "p50": 11393.0,
+              "p90": 14955.0,
+              "p95": 16235.0,
+              "p99": 18918.0,
+              "max": 21171.0,
+              "sum": 1729596.0
+            },
+            "new_frames": 150.0,
+            "info": {
+              "valid": true,
+              "width": 1920.0,
+              "height": 1080.0,
+              "source_width": 1920.0,
+              "source_height": 1080.0,
+              "serial": 299.0,
+              "timestamp": 7.0,
+              "state": 3.0,
+              "duration": 12.0
+            }
+          }
+        ],
+        "backend": 1.0,
+        "supported": 1.0,
+        "tool": "IVideoBench-v1",
+        "tag": "baseline-pre-refactor",
+        "mode": "1080p60-4way",
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p60.mp4",
+        "error": ""
+      },
+      "cpu_total_ms": 56734.4,
+      "media": "1080p60.mp4",
+      "timed_out": false,
+      "cpu_percent": 438.8
+    }
+  },
+  "metadata": {
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "ffmpeg_runtimes": [
+      {
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A",
+        "name": "avcodec-60.dll"
+      },
+      {
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77",
+        "name": "avformat-60.dll"
+      },
+      {
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B",
+        "name": "avutil-58.dll"
+      },
+      {
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2",
+        "name": "swscale-7.dll"
+      },
+      {
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77",
+        "name": "swresample-4.dll"
+      }
+    ],
+    "extension_dll": {
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll",
+      "built": "2026-10-24T22:12:33.8116607+08:00",
+      "sha256": "9B21362C0428E94FA7BC67B121B182A57A62DEE960BA9E0FBA9DEE175BA02CD6",
+      "size": 57856
+    },
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "tool": "tests/bench.ps1",
+    "tag": "baseline-pre-refactor",
+    "modes_requested": [
+      "1080p60-single",
+      "1080p60-2way",
+      "1080p60-4way",
+      "4k60-single",
+      "open",
+      "seek"
+    ],
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "assets": "baseline",
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "timestamp": "2026-10-24T22:54:26.7646056+08:00",
+    "machine": {
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "logical_processors": 8,
+      "powershell": "7.6.7",
+      "total_memory_mb": 18359.0,
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ],
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+      "cores": 4
+    },
+    "git_branch": "main"
+  }
+}

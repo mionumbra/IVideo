@@ -1,49 +1,60 @@
 # IVideo
 
-Platform-independent video playback API for GameMaker. The native layer now uses a single FFmpeg backend across supported targets instead of maintaining separate platform decoder implementations.
+Platform-independent, performance-first video playback for GameMaker.
+
+IVideo exists for one reason: to play video inside a GameMaker game with the lowest
+possible CPU cost and the most stable frame pacing. On Windows it decodes with FFmpeg
+hardware acceleration and presents decoded frames on the GPU with zero CPU pixel work;
+other targets fall back to a fully optimized CPU pipeline.
 
 ## Platform Status
 
-| Target | Status |
-| --- | --- |
-| Windows x64 | Built and smoke-tested |
-| Android arm64-v8a | Built |
-| Android x86_64 | Built |
-| macOS | Build integration ready; requires macOS/Xcode validation |
-| iOS | Build integration ready; requires macOS/Xcode validation |
+| Target | Decode | Presentation | Status |
+| --- | --- | --- | --- |
+| Windows x64 (DX11) | FFmpeg D3D11VA hardware | GPU (VideoProcessor → GM surface) | GPU path implemented in v2 |
+| Windows x64 (fallback) | FFmpeg software (multithreaded) | GPU colour/shader or CPU upload | supported |
+| Android arm64-v8a / x86_64 | FFmpeg software | CPU upload | supported |
+| macOS / iOS | FFmpeg software | CPU upload | build integration ready |
 
-The public GML API is platform-independent. Decode, seek, format conversion, and output scaling now run through the same FFmpeg pipeline on every supported target, while GameMaker integration remains the same synchronous buffer upload boundary.
-
-Use `ivideo_is_supported()` and `ivideo_get_backend()` before opening media when the game supports multiple targets. The current backend values are `IVideoBackend.None` and `IVideoBackend.FFmpeg`.
+`ivideo_is_supported()` and `ivideo_get_backend()` report the library backend. The
+per-player decode/present path is reported by `player.decode_backend`
+(`IVideoDecodeBackend`) and `player.present_mode` (`IVideoPresentMode`).
 
 ## Architecture
 
 ```text
-GML API
-  -> generation-checked player registry
-  -> FFmpeg decoder worker
-  -> bounded timestamped frame queue
-  -> external or internal media clock
-  -> GameMaker buffer/surface presenter
+GML (IVideoPlayer)
+  -> one native call per frame: ivideo_update(handle, clock, paused)
+  -> native player core (single lock-light hot path, SPSC frame ring)
+  -> FFmpeg decoder worker thread
+       Windows: D3D11VA hardware decode on the runner's own ID3D11Device
+       other:   multithreaded software decode + GPU-shader/CPU conversion
+  -> presentation
+       SurfaceGPU: ID3D11VideoProcessor blits NV12/P010 -> RGBA8 directly into the
+                   bound GameMaker surface (colour conversion + scaling on the GPU,
+                   no CPU copies, main thread only submits the blit)
+       BufferCPU:  decoded RGBA is written straight into a registered upload buffer;
+                   GML uploads the new frame with one buffer_set_surface()
+  -> draw_surface(player.surface, ...) (or player.draw(...))
 ```
 
-The decoder never retains a GameMaker buffer pointer and never calls GameMaker graphics APIs from a worker thread. Frame copies occur synchronously when `ivideo_copy_frame` is called.
+Key v2 rules:
 
-Windows frames are exported in the exact byte layout used by a Windows GameMaker `surface_rgba8unorm` buffer. The current Windows Runner uses tightly packed, top-down RGBA8. The Runner test derives this layout with `buffer_get_surface` and compares decoded frame samples against it before calling `buffer_set_surface`.
+* The GML hot path is exactly **one native extension call per frame**
+  (`ivideo_update`). Metadata is read from a 64-byte status buffer only when the
+  format generation changes; the frame timestamp is read only when a new frame is
+  presented.
+* No GML-side scaling fallback. Output limiting is applied natively (GPU scaling or
+  `sws_scale` in the CPU path) so the surface is already the final size.
+* The decoder never retains a GameMaker buffer pointer across frames and never calls
+  GameMaker APIs from the worker thread. GPU presentation runs on the main thread.
+* Legacy ABI entry points (`ivideo_set_external_clock`, `ivideo_copy_frame`, scalar
+  getters) remain supported for existing games.
 
-## Initial Scope
-
-- Multiple simultaneous player handles
-- Asynchronous open and decode
-- External clock mode for rhythm games
-- Play, pause and seek
-- Bounded frame buffering and late-frame dropping
-- GameMaker-compatible RGBA8 frame output on Windows
-- Persistent GameMaker buffer and surface integration
-- Optional aspect-preserving GML output limits
-- Backend capability discovery for staged cross-platform support
-
-Audio output and native GPU presentation are later backends. They are intentionally excluded from the first ABI so the core timing and ownership model can be validated first.
+Design details: [docs/ARCHITECTURE-v2.md](docs/ARCHITECTURE-v2.md) and
+[docs/ABI-v2.md](docs/ABI-v2.md). Baseline audit of the pre-refactor code:
+[docs/audit-baseline.md](docs/audit-baseline.md). Measured results:
+[docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Build
 
@@ -52,7 +63,8 @@ Audio output and native GPU presentation are later backends. They are intentiona
 - CMake 3.25 or newer
 - A C++20 compiler for the target platform
 - YoYoGames Extension Generator (`extgen`)
-- An FFmpeg 8-compatible SDK for the target platform
+- An FFmpeg SDK for the target platform (Windows hardware decode needs a build with
+  D3D11VA enabled; the repo helper scripts enable it)
 - GameMaker for compiling the included test project
 
 Generate bindings with the installed Extension Generator:
@@ -61,7 +73,8 @@ Generate bindings with the installed Extension Generator:
 extgen --config config.json
 ```
 
-The generated preset targets Visual Studio 2022. This workstation uses Visual Studio 2026, so its ignored `CMakeUserPresets.json` provides `win-vs18-x64-release`:
+The generated preset targets Visual Studio 2022; this workstation uses Visual Studio
+2026, so its ignored `CMakeUserPresets.json` provides `win-vs18-x64-release`:
 
 ```powershell
 cmake --preset win-vs18-x64-release --fresh
@@ -70,51 +83,57 @@ cmake --build --preset win-vs18-x64-release
 
 The resulting DLL is copied to `project/extensions/IVideo/IVideo.dll`.
 
-This repository now prefers vendored FFmpeg SDKs under `vendor/ffmpeg/<platform>`. You can still override the path with the `FFMPEG_ROOT` environment variable or CMake cache variables when needed.
+The repository prefers vendored FFmpeg SDKs under `vendor/ffmpeg/<platform>`. You can
+override the path with the `FFMPEG_ROOT` environment variable or CMake cache
+variables. FFmpeg SDK payloads are intentionally not committed; populate the
+documented layout locally or set `FFMPEG_ROOT` before configuring. See
+`vendor/ffmpeg/README.md` and `vendor/ffmpeg/MINIMAL_PROFILES.md`.
 
-FFmpeg SDK payloads are intentionally not committed. Populate the documented `vendor/ffmpeg` layout locally or set `FFMPEG_ROOT` before configuring. See `vendor/ffmpeg/README.md`.
-
-If you want a smaller FFmpeg SDK than the stock upstream builds, use the repo's minimal profile guidance in `vendor/ffmpeg/MINIMAL_PROFILES.md`. A Windows helper script is available at `vendor/ffmpeg/build_windows_minimal.ps1`.
-
-The recommended Windows build is a single `IVideo.dll` with the trimmed FFmpeg backend and MSVC runtime linked statically. Build it from a Visual Studio developer environment with:
+The recommended Windows build is a single `IVideo.dll` with the trimmed FFmpeg
+backend and the MSVC runtime linked statically. The helper script runs the full
+Release pipeline (static FFmpeg SDK preparation, extension build, PE dependency
+validation, smoke test, GameMaker compile and optional run):
 
 ```powershell
 pwsh -File tools/build_windows_single_dll.ps1 -Clean -RunGameMaker
 ```
 
-The script runs the Windows Release pipeline in order: static FFmpeg SDK preparation under the ignored `.deps` and `vendor/ffmpeg/windows-x64-static` directories, native extension build, stale runtime cleanup, PE dependency validation, `tests/smoke.ps1`, `gm-cli compile`, and optional `gm-cli run` with `IVIDEO_TEST_AUTO_EXIT=1`. Pass `-RegenerateBindings` only when `api.gmidl` or generator configuration changed; it runs `extgen --config config.json` before building. Use `-SkipFFmpegBuild` to relink against an already prepared static SDK. If cloning fails because a configured local Git proxy is unavailable, use `-IgnoreGitProxy`. The resulting `project/extensions/IVideo/IVideo.dll` is the only Windows extension binary required by the GameMaker project.
+Pass `-Profile smoke` for the smallest FFmpeg; pass `-RegenerateBindings` only when
+`api.gmidl` or generator configuration changed. The resulting
+`project/extensions/IVideo/IVideo.dll` is the only Windows extension binary required
+by the GameMaker project.
 
-Generated native bindings and GML wrappers are also not committed. Run `extgen --config config.json` after cloning and before compiling the GameMaker test project.
-
-The recommended Android Release build also embeds a trimmed static FFmpeg backend. Build both enabled ABIs with:
+The recommended Android Release build also embeds a trimmed static FFmpeg backend:
 
 ```powershell
 pwsh -File tools/build_android_single_so.ps1 -Clean
 ```
 
-The script prepares `vendor/ffmpeg/android-static/<abi>`, links with section garbage collection, hides archive symbols, strips the Release ELF, removes stale FFmpeg `.so` files, and verifies that each ABI directory contains only `libIVideo.so` with no shared `libav*` or `libsw*` dependency. Android requires one ELF per ABI, so `arm64-v8a` and `x86_64` each receive their own single `libIVideo.so`. Pass `-RegenerateBindings` only when the GMIDL or generator configuration changed. If cloning FFmpeg fails because a configured local Git proxy is unavailable, rerun with `-IgnoreGitProxy`; the override applies only to that clone process.
-
-Dynamic Android SDKs under `vendor/ffmpeg/android/<abi>` remain available for development by configuring `IVIDEO_LINK_FFMPEG_STATIC=OFF` and `IVIDEO_BUNDLE_FFMPEG_RUNTIME=ON`.
-
-For Apple targets, the expected layouts are `vendor/ffmpeg/macos/{include,lib}` and `vendor/ffmpeg/ios/{include,lib}`.
-
-For a manual local ARM64 build against a prepared static SDK:
-
-```powershell
-cmake --preset android-arm64-release --fresh `
-  -DFFMPEG_ROOT=vendor/ffmpeg/android-static/arm64-v8a `
-  -DIVIDEO_LINK_FFMPEG_STATIC=ON `
-  -DIVIDEO_BUNDLE_FFMPEG_RUNTIME=OFF
-cmake --build --preset android-arm64-release
-```
+Development builds can link shared FFmpeg instead (see `third_party/CMakeLists.txt`
+and the `IVIDEO_BUNDLE_FFMPEG_RUNTIME` option).
 
 ## Smoke Test
 
-The Windows smoke test creates two simultaneous players, advances independent external clocks, copies a decoded frame through the generated wire ABI, validates timestamps, seeks and closes both handles:
+The Windows smoke test exercises the legacy native ABI (two simultaneous players,
+external clocks, frame copy, seek, output reconfiguration):
 
 ```powershell
 pwsh -File tests/smoke.ps1
 ```
+
+## Performance Benchmark
+
+A dedicated GameMaker benchmark project and driver script measure the real
+end-to-end cost (main-thread update time, frame pacing, CPU usage, open/seek latency)
+across 1080p60 single/multi-player, 4K60, open and seek scenarios, on both the GPU
+and CPU presentation paths:
+
+```powershell
+pwsh -File tests/bench.ps1 -Tag baseline
+```
+
+Results land under `bench/results/`. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
+for the before/after tables and methodology.
 
 ## GameMaker Integration
 
@@ -124,7 +143,22 @@ Add these generated sources to the extension package:
 - `project/scripts/GMExtCore/GMExtCore.gml`
 - `project/extensions/IVideo/IVideo.dll`
 
-`project/scripts/IVideoPlayer/IVideoPlayer.gml` is the supported GameMaker owner. It keeps one persistent Buffer and one volatile Surface at the native negotiated output size. Call `update(chart_time, paused)` from Step, draw `player.surface` with ordinary `draw_surface` functions, and call `close()` from Clean Up.
+`project/scripts/IVideoPlayer/IVideoPlayer.gml` is the supported GameMaker owner.
+Call `update(chart_time, paused)` once from Step, draw `player.surface` with ordinary
+`draw_surface` functions (or call `player.draw(x, y, ...)`), and call `close()` from
+Clean Up:
+
+```gml
+video = new IVideoPlayer(working_directory + "video.mp4");
+video.update(chart_time_seconds, paused);
+if (video.ready()) draw_surface(video.surface, x, y);
+```
+
+On Windows the DX11 GPU backend is enabled lazily on first open by calling
+`ivideo_set_gpu_context()` with the runner's own device/context/swapchain
+(`os_get_info()`); this happens automatically inside `IVideoPlayer` and requires no
+game-side code. A game can opt into the CPU-only path for testing with the
+`IVIDEO_TEST_FORCE_CPU=1` environment variable (used by the test/bench projects).
 
 The optional constructor arguments configure an aspect-preserving output limit:
 
@@ -140,32 +174,76 @@ video = new IVideoPlayer(
 Output limit modes:
 
 - `IVideoOutputLimitMode.None`: preserve the source dimensions. This is the default.
-- `IVideoOutputLimitMode.Contain`: fit within both limits without upscaling. This is the appropriate mode for a maximum 720p output.
-- `IVideoOutputLimitMode.Cover`: cover the limit rectangle without upscaling. One output dimension can exceed its corresponding limit.
+- `IVideoOutputLimitMode.Contain`: fit within both limits without upscaling.
+- `IVideoOutputLimitMode.Cover`: cover the limit rectangle without upscaling.
 
-Call `player.setOutputLimit(mode, width, height)` to change the mode at runtime. `player.width` and `player.height` describe the public output Surface; `player.source_width` and `player.source_height` describe the decoded source frame.
+Call `player.setOutputLimit(mode, width, height)` to change the mode at runtime.
+`player.width` / `player.height` describe the output surface; `player.source_width` /
+`player.source_height` describe the decoded source frame.
 
-Output limiting is requested directly on the FFmpeg conversion stage before frames enter the native RGBA queue. This reduces the native frame queue, RGBA conversion output, extension frame copy, GameMaker Buffer, Surface upload, and subsequent rendering costs. If the backend rejects the requested output size, `IVideoPlayer` retains a GML scaling fallback for correct output dimensions.
+The player exposes `open()`, `reopen()`, `play()`, `pause()`, `seek()`, `getState()`,
+`getDuration()`, `getTimestamp()`, `getError()` and the public fields `state`,
+`duration`, `timestamp`, `frame_rate`, `supported`, `backend`, `decode_backend`,
+`present_mode`. Surfaces are recreated automatically after device/window events
+invalidate them.
 
-`IVideoPlayer.update()` must be called from the GameMaker main thread. It may create or update GameMaker buffers and surfaces. The normal native path only uploads one negotiated output surface; the GML fallback path temporarily targets its private fallback surface and restores the previous target afterward.
-
-The player also exposes `open()`, `reopen()`, `play()`, `pause()`, `seek()`, `getState()`, `getDuration()`, `getTimestamp()`, and `getError()`. Its public `state`, `duration`, `timestamp`, `supported`, and `backend` fields are kept in sync with the native extension. Volatile Surfaces are recreated automatically after device or window events invalidate them.
-
-The recommended Windows and Android Release packages embed FFmpeg in the extension binary, so no external FFmpeg DLLs or `.so` files are required. Dynamic FFmpeg linkage remains available for development with `IVIDEO_LINK_FFMPEG_STATIC=OFF`; its runtime files can be staged with `IVIDEO_BUNDLE_FFMPEG_RUNTIME=ON`.
+Audio output is intentionally not part of this library yet; timing is driven by the
+game's clock (`update(chart_time, paused)`), which is the exact model used by rhythm
+games and cutscene controllers.
 
 ## GameMaker Test Project
 
-The `project` directory contains a deterministic GameMaker Runner test. It opens two simultaneous players, derives the platform's native Surface buffer layout, checks decoded RGBA channels and orientation against it, uploads directly into one public Surface per player, draws both with ordinary `draw_surface`, prints `IVIDEO_TEST_PASS`, and optionally exits automatically when `IVIDEO_TEST_AUTO_EXIT=1`.
+The `project` directory contains a deterministic GameMaker Runner test. It opens two
+simultaneous players, reads the public surfaces back and checks decoded colour
+channels and orientation, verifies seek accuracy and long-run frame stability, reports
+the active decode/present backend, and optionally exits automatically when
+`IVIDEO_TEST_AUTO_EXIT=1`:
 
 ```powershell
 gm-cli compile "IVideo.yyp" --target=windows --runtime=vm
 gm-cli run "IVideo.yyp" --target=windows --runtime=vm
 ```
 
-Run these commands with `project` as the working directory.
+Run these commands with `project` as the working directory. The repository helper
+`pwsh -File tools/gm_build.ps1 -Action runner` automates the same (and works around
+the environment's GameMaker CLI tool download restrictions).
+
+## Known Limitations (v2)
+
+**Accurate seek latency on the Windows GPU path.** On some AMD drivers (observed on
+Radeon Vega 8), the hardware decoder pays a one-off 0.5-0.9 s driver cost on the
+first decode after `avcodec_flush_buffers` (which every accurate seek requires).
+The seek is fully accurate and runs on the decode worker (the main thread only
+submits), but a seek can take ~0.6-1.1 s on that hardware. Measured cost is
+independent of GameMaker, multithread protection, FFmpeg pool sizing and frame
+threading (reproduced in a standalone FFmpeg probe). The CPU fallback seeks in
+4-34 ms. `IVIDEO_SEEK_NO_FLUSH=1` skips the flush (seek becomes ~2 ms) but is
+**unsafe for backward seeks** (stale decoded frames can be presented); it exists for
+debugging only. A future version can add a fast/keyframe-only seek mode or a
+CPU-assisted seek hand-off.
+
+**Colour matrix on some drivers.** The GPU path converts colours with
+`ID3D11VideoProcessor`. Drivers that ignore studio/limited-range DXGI colour spaces
+(observed: AMD Vega 8) resolve limited-range BT.709 material with a BT.601 matrix,
+which shifts greens/reds slightly (mean error ~6.7/255 on synthetic content, worst
+~38 at hard edges). Drivers that honour the requested colour space are correct. A
+shader-based correction pass is not part of v2.
+
+**10-bit / HDR sources** (P010/HDR) use the CPU fallback in v2; the decoded image is
+converted on the CPU and uploaded. GPU HDR handling is planned.
+
+**Rotation / sample-aspect-ratio** metadata is not applied; frames are presented
+pixel-square. Videos stored rotated are shown as stored.
+
+**GameMaker GPU-context requirement.** The zero-copy path requires the runner to
+expose its D3D11 device/context through `os_get_info()` (Windows DX11 runner). Other
+targets automatically use the optimized CPU path.
 
 ## License
 
-IVideo source code is available under the MIT License. FFmpeg is a separate project with its own LGPL/GPL licensing terms. Review the configuration and license of the FFmpeg build you distribute with your game.
+
+IVideo source code is available under the MIT License. FFmpeg is a separate project
+with its own LGPL/GPL licensing terms. Review the configuration and license of the
+FFmpeg build you distribute with your game.
 
 See `THIRD_PARTY_NOTICES.md` for additional details.

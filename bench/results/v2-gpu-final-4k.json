@@ -1,0 +1,231 @@
+{
+  "metadata": {
+    "tag": "v2-gpu-final-4k",
+    "modes_requested": [
+      "4k60-single"
+    ],
+    "extra_env": {
+      "IVIDEO_DEBUG_LOG": "1"
+    },
+    "machine": {
+      "total_memory_mb": 18359.0,
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "logical_processors": 8,
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ],
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+      "cores": 4,
+      "powershell": "7.6.7"
+    },
+    "wer_localdumps": true,
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "git_branch": "main",
+    "extension_dll": {
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll",
+      "built": "2026-10-24T23:16:03.0190372+08:00",
+      "size": 108544,
+      "sha256": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE"
+    },
+    "assets": "live",
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "timestamp": "2026-10-24T23:37:13.9693911+08:00",
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "tool": "tests/bench.ps1",
+    "ffmpeg_runtimes": [
+      {
+        "name": "avcodec-60.dll",
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A"
+      },
+      {
+        "name": "avformat-60.dll",
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77"
+      },
+      {
+        "name": "avutil-58.dll",
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B"
+      },
+      {
+        "name": "swscale-7.dll",
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2"
+      },
+      {
+        "name": "swresample-4.dll",
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77"
+      }
+    ]
+  },
+  "modes": {
+    "4k60-single": {
+      "dll_hash_after": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "stderr_tail": null,
+      "crashed": false,
+      "cpu_samples": [
+        0.0,
+        140.6,
+        234.4,
+        296.9,
+        421.9,
+        609.4,
+        765.6,
+        906.2,
+        1031.2,
+        1171.9,
+        1328.1,
+        1406.2,
+        1406.2,
+        1515.6,
+        1515.6,
+        1531.2,
+        1531.2,
+        1546.9,
+        1562.5,
+        1562.5,
+        1593.8,
+        1625.0,
+        1687.5,
+        1687.5,
+        1734.4,
+        1734.4,
+        1765.6,
+        1796.9,
+        1796.9,
+        1843.8,
+        1843.8,
+        1953.1,
+        1953.1,
+        2015.6,
+        2015.6,
+        2031.2,
+        2062.5,
+        2078.1,
+        2125.0,
+        2140.6,
+        2187.5,
+        2187.5,
+        2234.4,
+        2250.0
+      ],
+      "result": {
+        "tool": "IVideoBench-v1",
+        "tag": "v2-gpu-final-4k",
+        "mode": "4k60-single",
+        "extra": {},
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\2160p60_hevc.mp4",
+        "error": "",
+        "failures": [],
+        "result_path": "",
+        "supported": 1.0,
+        "runner": {
+          "measured_frames": 120.0,
+          "warmup_frames": 30.0,
+          "measured_wall_ms": 1984.978,
+          "frame_delta_us": {
+            "min": 15219.0,
+            "p50": 16600.0,
+            "p90": 17424.0,
+            "p95": 17493.0,
+            "p99": 18072.0,
+            "max": 18497.0,
+            "sum": 2000110.0,
+            "count": 120.0,
+            "avg": 16667.583333333332
+          },
+          "update_total_us": {
+            "min": 22.0,
+            "p50": 629.0,
+            "p90": 920.0,
+            "p95": 964.0,
+            "p99": 1095.0,
+            "max": 1147.0,
+            "sum": 77154.0,
+            "count": 120.0,
+            "avg": 642.95
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "fps": 60.454070523703535,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ]
+        },
+        "streams": [
+          {
+            "present_mode": 1,
+            "index": 0.0,
+            "update_us": {
+              "min": 22.0,
+              "p50": 629.0,
+              "p90": 920.0,
+              "p95": 964.0,
+              "p99": 1095.0,
+              "max": 1147.0,
+              "sum": 77154.0,
+              "count": 120.0,
+              "avg": 642.95
+            },
+            "new_frames": 115.0,
+            "info": {
+              "height": 2160,
+              "state": 3.0,
+              "serial": 121,
+              "source_width": 3840,
+              "timestamp": 4.25,
+              "source_height": 2160,
+              "duration": 12.0,
+              "valid": true,
+              "width": 3840
+            },
+            "frame_rate": 60.000240000960005,
+            "decode_backend": 2
+          }
+        ],
+        "backend": 1.0
+      },
+      "stdout_tail": [
+        "Run_Start",
+        "Done g_EffectsManager.Init()",
+        "Done RenderStateManager",
+        "CreateColPairs took 0.000000s 0 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 7271051 (0x006ef28b) bytes 6.93MB",
+        "Free memory = 6289896 (0x005ff9e8) bytes 6.00MB",
+        "Peak memory used = 11201078 (0x00aaea36) bytes 10.68MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=4k60-single frame=60/120",
+        "IVIDEO_BENCH_PROGRESS mode=4k60-single frame=120/120",
+        "IVIDEO_BENCH_RESULT {\"tool\":\"IVideoBench-v1\",\"tag\":\"v2-gpu-final-4k\",\"mode\":\"4k60-single\",\"extra\":{},\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\2160p60_hevc.mp4\",\"error\":\"\",\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\v2-gpu-final-4k\\\\IVideoBench_v2-gpu-final-4k_4k60-single.json\",\"supported\":1.0,\"runner\":{\"measured_frames\":120.0,\"warmup_frames\":30.0,\"measured_wall_ms\":1984.9780000000001,\"frame_delta_us\":{\"min\":15219.0,\"p50\":16600.0,\"p90\":17424.0,\"p95\":17493.0,\"p99\":18072.0,\"max\":18497.0,\"sum\":2000110.0,\"count\":120.0,\"avg\":16667.583333333332},\"update_total_us\":{\"min\":22.0,\"p50\":629.0,\"p90\":920.0,\"p95\":964.0,\"p99\":1095.0,\"max\":1147.0,\"sum\":77154.0,\"count\":120.0,\"avg\":642.95000000000005},\"game_fps\":60.0,\"display_refresh\":60.0,\"fps\":60.454070523703535,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0]},\"streams\":[{\"present_mode\":1,\"index\":0.0,\"update_us\":{\"min\":22.0,\"p50\":629.0,\"p90\":920.0,\"p95\":964.0,\"p99\":1095.0,\"max\":1147.0,\"sum\":77154.0,\"count\":120.0,\"avg\":642.95000000000005},\"new_frames\":115.0,\"info\":{\"height\":2160,\"state\":3.0,\"serial\":121,\"source_width\":3840,\"timestamp\":4.25,\"source_height\":2160,\"duration\":12.0,\"valid\":true,\"width\":3840},\"frame_rate\":60.000240000960005,\"decode_backend\":2}],\"backend\":1.0}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 59 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "wall_ms": 4975.9,
+      "media": "2160p60_hevc.mp4",
+      "crash_dir": "",
+      "timed_out": false,
+      "cpu_percent": 45.2,
+      "dll_hash_before": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "exit_code": 0,
+      "streams": 1,
+      "mode": "4k60-single",
+      "cpu_total_ms": 2250.0,
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\v2-gpu-final-4k\\IVideoBench_v2-gpu-final-4k_4k60-single.stdout.log",
+      "foreign_runner_pids": []
+    }
+  }
+}

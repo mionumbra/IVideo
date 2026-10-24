@@ -1,0 +1,145 @@
+{
+  "application_surface": {
+    "id": "@ref surface(-17899859)",
+    "texture_type": "none",
+    "texture_value": "",
+    "width": 0.0,
+    "height": 0.0,
+    "exists": 0.0
+  },
+  "os_type": 0.0,
+  "os_version": 655360.0,
+  "game_fps": 60.0,
+  "test_surface": {
+    "texture_type": "int64",
+    "texture_value": "2",
+    "width": 64.0,
+    "height": 64.0,
+    "texture_is_real": false,
+    "texture_is_ptr": false
+  },
+  "draw_flush_available": true,
+  "window": [
+    1280.0,
+    720.0
+  ],
+  "display": [
+    1920.0,
+    1080.0,
+    60.0
+  ],
+  "is_ptr": false,
+  "os_get_info_type": "ref",
+  "is_real": false,
+  "is_struct": false,
+  "ds_map_size": 13.0,
+  "key_count": 13.0,
+  "os_get_info": [
+    {
+      "key": "video_adapter_subsysid",
+      "type": "number",
+      "value": "422649202",
+      "is_ptr": false
+    },
+    {
+      "key": "udid",
+      "type": "string",
+      "value": "73f758ee-57a9-48a2-ab56-188f44f95215",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_vendorid",
+      "type": "number",
+      "value": "4098",
+      "is_ptr": false
+    },
+    {
+      "key": "video_d3d11_context",
+      "type": "ptr",
+      "value": "0000000002774EB8",
+      "is_ptr": true
+    },
+    {
+      "key": "video_d3d11_device",
+      "type": "ptr",
+      "value": "0000000002773720",
+      "is_ptr": true
+    },
+    {
+      "key": "video_adapter_deviceid",
+      "type": "number",
+      "value": "5592",
+      "is_ptr": false
+    },
+    {
+      "key": "is64bit",
+      "type": "number",
+      "value": "1",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_sharedsystemmemory",
+      "type": "number",
+      "value": "9625606144",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_revision",
+      "type": "number",
+      "value": "194",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_description",
+      "type": "string",
+      "value": "AMD Radeon(TM) Vega 8 Graphics",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_dedicatedsystemmemory",
+      "type": "number",
+      "value": "0",
+      "is_ptr": false
+    },
+    {
+      "key": "video_adapter_dedicatedvideomemory",
+      "type": "number",
+      "value": "2132373504",
+      "is_ptr": false
+    },
+    {
+      "key": "video_d3d11_swapchain",
+      "type": "ptr",
+      "value": "000000000279DDF0",
+      "is_ptr": true
+    }
+  ],
+  "has_d3d11": {
+    "device": 1.0,
+    "context": 1.0,
+    "swapchain": 1.0
+  },
+  "d3d11": [
+    {
+      "key": "video_d3d11_device",
+      "type": "ptr",
+      "value": "0000000002773720",
+      "exists": 1.0,
+      "is_ptr": true
+    },
+    {
+      "key": "video_d3d11_context",
+      "type": "ptr",
+      "value": "0000000002774EB8",
+      "exists": 1.0,
+      "is_ptr": true
+    },
+    {
+      "key": "video_d3d11_swapchain",
+      "type": "ptr",
+      "value": "000000000279DDF0",
+      "exists": 1.0,
+      "is_ptr": true
+    }
+  ]
+}

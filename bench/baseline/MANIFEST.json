@@ -1,0 +1,55 @@
+{
+  "name": "IVideo pre-refactor baseline snapshot",
+  "created": "2026-10-24T22:36:00+08:00",
+  "description": "Frozen v1 (pre-refactor) game-extension assets used by the benchmark harness. bench/sync_project.ps1 -Assets baseline copies these over the live tree so baseline numbers stay reproducible after the v2 refactor rewrites project/scripts and src/native.",
+  "abi": "extgen v1 (legacy surface; see docs/ABI-v2.md for the v2 additions, which are NOT present here)",
+  "extension_dll": {
+    "file": "IVideo.dll",
+    "sha256": "9B21362C0428E94FA7BC67B121B182A57A62DEE960BA9E0FBA9DEE175BA02CD6",
+    "size_bytes": 57856,
+    "built": "2026-10-24T22:12:33+08:00",
+    "linkage": "shared FFmpeg runtime (avcodec-60/avformat-60/avutil-58/swscale-7/swresample-4)",
+    "note": "Built by Lead from current pre-refactor sources with `cmake --build out/build/base --config Release --parallel`."
+  },
+  "ffmpeg_runtimes": {
+    "avcodec-60.dll": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A",
+    "avformat-60.dll": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77",
+    "avutil-58.dll": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B",
+    "swresample-4.dll": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77",
+    "swscale-7.dll": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2"
+  },
+  "generated_gml": {
+    "scripts/IVideo_Wrappers.gml": "7EFE715DDAD59600276DA3B5AAA0A041DF3C237AC208BBB2EBF1C954D37B037B",
+    "scripts/GMExtCore.gml": "6D3BE042DDB4BDBDBF665B5590294167DADF3B7DCDB0F4E43EFD853C9E08312F",
+    "scripts/IVideoPlayer.gml": "C25AFF6BC2954537A8CC0C1E0E64B5AFDB9FFD3A11624892E3027CE16D205801",
+    "IVideo.yy": "3FBFC21285933FCFA2AD417DD503442363F9F5AF34EBE0D4D533AA1A284CEA3A"
+  },
+  "source": {
+    "api.gmidl": "417EB9A65909A3D91F344E32E149382196A490A0D8E7E0F5C540C37875B6F1EF",
+    "native/IVideo_core.cpp": "F0B3120F71AD6FF99661ADB387B74E1B0A1C66B7BAC620A5FE084AE8E4CC5D66",
+    "native/IVideo_core.h": "460C7E9951550174CE570F4E562E9F330CC1718B68207A378F81430FD15022E8",
+    "native/IVideo_ffmpeg_decoder.cpp": "9559D65DE042E0B478B4244B26919E5710587DCB14ADC42F7637C3FBF20B3638",
+    "native/IVideo_ffmpeg_decoder.h": "C4D3B3D8FA8BBA08635B54A910A9C639177E6DF36E32D4C79E46BA57F0F02A0A",
+    "native/IVideo_gpu.h": "F1AECFFE8DA981FCD0B1821EF4F4730B5890B85886CA7EF51AC9CF859A66F924",
+    "native/IVideo_native.cpp": "5BA7ED5F32A406F4AD1DD4D1D69469653D32F222E48EB423BC004B3E8821EBF9",
+    "native/IVideo_native.h": "32BCA84C0D86FA6942C56AD368E829010BABE66971F01B1C9ED36769F161679C"
+  },
+  "toolchain": {
+    "gm_cli": "2.4.1",
+    "runtime": "GameMaker runtime 2026.0.0.23 (LTS)",
+    "igor": "2026.0.176",
+    "project_tool": "2026.0.176 (prefab-restore-skip shim)",
+    "cmake_generator": "Visual Studio 18 2026, toolset v145, out/build/base Release"
+  },
+  "media": {
+    "generator": "bench/make_media.ps1",
+    "files": {
+      "1080p60.mp4": "h264 1920x1080@60, 12 s, 8 Mbps",
+      "2160p60_hevc.mp4": "hevc 3840x2160@60, 12 s, 20 Mbps",
+      "1080p24_60s.mp4": "h264 1920x1080@24, 60 s, 8 Mbps"
+    },
+    "note": "Media is regenerated deterministically with ffmpeg testsrc2; files are gitignored under bench/media/."
+  },
+  "reconstruction_note": "stage": "IVideo_Wrappers.gml is the hand-preserved v1 wrapper (extgen v1 output) reconstructed after the live file was regenerated for v2 at 22:31; the rest of the snapshot (v1 DLL, v1 IVideoPlayer.gml, v1 extension .yy functions) matches the verified 2026-10-24 22:31 IVIDEO_TEST_PASS build.",\n  "note": "IVideo.ext here is the empty 0-byte file from the extension folder; the real extension metadata lives in IVideo.yy. AndroidSource is included only so the bench project copy is a complete extension folder."
+}
+

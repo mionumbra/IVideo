@@ -1,0 +1,320 @@
+{
+  "modes": {
+    "probe": {
+      "mode": "probe",
+      "cpu_total_ms": 671.9,
+      "wall_ms": 932.2,
+      "result": {
+        "tool": "IVideoBench-v1",
+        "tag": "probe-v2",
+        "probe": {
+          "application_surface": {
+            "height": 0.0,
+            "id": "@ref surface(-17899859)",
+            "texture_type": "none",
+            "texture_value": "",
+            "exists": 0.0,
+            "width": 0.0
+          },
+          "os_type": 0.0,
+          "os_version": 655360.0,
+          "test_surface": {
+            "texture_type": "int64",
+            "texture_value": "2",
+            "texture_is_real": false,
+            "texture_is_ptr": false,
+            "width": 64.0,
+            "height": 64.0
+          },
+          "draw_flush_available": true,
+          "game_fps": 60.0,
+          "is_ptr": false,
+          "os_get_info_type": "ref",
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "is_real": false,
+          "display": [
+            1920.0,
+            1080.0,
+            60.0
+          ],
+          "is_struct": false,
+          "ds_map_size": 13.0,
+          "key_count": 13.0,
+          "os_get_info": [
+            {
+              "key": "video_adapter_subsysid",
+              "type": "number",
+              "value": "422649202",
+              "is_ptr": false
+            },
+            {
+              "key": "udid",
+              "type": "string",
+              "value": "73f758ee-57a9-48a2-ab56-188f44f95215",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_vendorid",
+              "type": "number",
+              "value": "4098",
+              "is_ptr": false
+            },
+            {
+              "key": "video_d3d11_context",
+              "type": "ptr",
+              "value": "00000000027B7B08",
+              "is_ptr": true
+            },
+            {
+              "key": "video_d3d11_device",
+              "type": "ptr",
+              "value": "00000000027B6780",
+              "is_ptr": true
+            },
+            {
+              "key": "video_adapter_deviceid",
+              "type": "number",
+              "value": "5592",
+              "is_ptr": false
+            },
+            {
+              "key": "is64bit",
+              "type": "number",
+              "value": "1",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_sharedsystemmemory",
+              "type": "number",
+              "value": "9625606144",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_revision",
+              "type": "number",
+              "value": "194",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_description",
+              "type": "string",
+              "value": "AMD Radeon(TM) Vega 8 Graphics",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_dedicatedsystemmemory",
+              "type": "number",
+              "value": "0",
+              "is_ptr": false
+            },
+            {
+              "key": "video_adapter_dedicatedvideomemory",
+              "type": "number",
+              "value": "2132373504",
+              "is_ptr": false
+            },
+            {
+              "key": "video_d3d11_swapchain",
+              "type": "ptr",
+              "value": "00000000027E8030",
+              "is_ptr": true
+            }
+          ],
+          "has_d3d11": {
+            "swapchain": 1.0,
+            "device": 1.0,
+            "context": 1.0
+          },
+          "d3d11": [
+            {
+              "key": "video_d3d11_device",
+              "type": "ptr",
+              "value": "00000000027B6780",
+              "exists": 1.0,
+              "is_ptr": true
+            },
+            {
+              "key": "video_d3d11_context",
+              "type": "ptr",
+              "value": "00000000027B7B08",
+              "exists": 1.0,
+              "is_ptr": true
+            },
+            {
+              "key": "video_d3d11_swapchain",
+              "type": "ptr",
+              "value": "00000000027E8030",
+              "exists": 1.0,
+              "is_ptr": true
+            }
+          ]
+        },
+        "mode": "probe",
+        "extra": {},
+        "media": "",
+        "error": "",
+        "failures": [],
+        "result_path": "",
+        "supported": 1.0,
+        "runner": {
+          "measured_frames": 0.0,
+          "warmup_frames": 0.0,
+          "measured_wall_ms": 563.019,
+          "frame_delta_us": {
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0
+          },
+          "update_total_us": {
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0,
+            "min": 0.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "gpu_status": 0.0,
+          "fps": 0.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ]
+        },
+        "streams": [
+          {
+            "new_frames": 0.0,
+            "info": {
+              "valid": false
+            },
+            "index": 0.0,
+            "update_us": {
+              "p50": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0,
+              "sum": 0.0,
+              "count": 0.0,
+              "avg": 0.0,
+              "min": 0.0
+            }
+          }
+        ],
+        "backend": 1.0
+      },
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\probe-v2\\IVideoBench_probe-v2_probe.stdout.log",
+      "media": "",
+      "stdout_tail": [
+        "Room_Prepare() ",
+        "Finished PrepareGame() ",
+        "Run_Start",
+        "Done g_EffectsManager.Init()",
+        "Done RenderStateManager",
+        "CreateColPairs took 0.000000s 0 usecs for 2 object types obj_col_numb=0 physobjcount=0 resizes 0 final size 0",
+        "Done ObjectLists",
+        "Done Extension_Initialize",
+        "About to startroom",
+        "Total memory used = 6405459 (0x0061bd53) bytes 6.11MB",
+        "Free memory = 6285224 (0x005fe7a8) bytes 5.99MB",
+        "Peak memory used = 11196238 (0x00aad74e) bytes 10.68MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_RESULT {\"tool\":\"IVideoBench-v1\",\"tag\":\"probe-v2\",\"probe\":{\"application_surface\":{\"height\":0.0,\"id\":\"@ref surface(-17899859)\",\"texture_type\":\"none\",\"texture_value\":\"\",\"exists\":0.0,\"width\":0.0},\"os_type\":0.0,\"os_version\":655360.0,\"test_surface\":{\"texture_type\":\"int64\",\"texture_value\":\"2\",\"texture_is_real\":false,\"texture_is_ptr\":false,\"width\":64.0,\"height\":64.0},\"draw_flush_available\":true,\"game_fps\":60.0,\"is_ptr\":false,\"os_get_info_type\":\"ref\",\"window\":[1280.0,720.0],\"is_real\":false,\"display\":[1920.0,1080.0,60.0],\"is_struct\":false,\"ds_map_size\":13.0,\"key_count\":13.0,\"os_get_info\":[{\"key\":\"video_adapter_subsysid\",\"type\":\"number\",\"value\":\"422649202\",\"is_ptr\":false},{\"key\":\"udid\",\"type\":\"string\",\"value\":\"73f758ee-57a9-48a2-ab56-188f44f95215\",\"is_ptr\":false},{\"key\":\"video_adapter_vendorid\",\"type\":\"number\",\"value\":\"4098\",\"is_ptr\":false},{\"key\":\"video_d3d11_context\",\"type\":\"ptr\",\"value\":\"00000000027B7B08\",\"is_ptr\":true},{\"key\":\"video_d3d11_device\",\"type\":\"ptr\",\"value\":\"00000000027B6780\",\"is_ptr\":true},{\"key\":\"video_adapter_deviceid\",\"type\":\"number\",\"value\":\"5592\",\"is_ptr\":false},{\"key\":\"is64bit\",\"type\":\"number\",\"value\":\"1\",\"is_ptr\":false},{\"key\":\"video_adapter_sharedsystemmemory\",\"type\":\"number\",\"value\":\"9625606144\",\"is_ptr\":false},{\"key\":\"video_adapter_revision\",\"type\":\"number\",\"value\":\"194\",\"is_ptr\":false},{\"key\":\"video_adapter_description\",\"type\":\"string\",\"value\":\"AMD Radeon(TM) Vega 8 Graphics\",\"is_ptr\":false},{\"key\":\"video_adapter_dedicatedsystemmemory\",\"type\":\"number\",\"value\":\"0\",\"is_ptr\":false},{\"key\":\"video_adapter_dedicatedvideomemory\",\"type\":\"number\",\"value\":\"2132373504\",\"is_ptr\":false},{\"key\":\"video_d3d11_swapchain\",\"type\":\"ptr\",\"value\":\"00000000027E8030\",\"is_ptr\":true}],\"has_d3d11\":{\"swapchain\":1.0,\"device\":1.0,\"context\":1.0},\"d3d11\":[{\"key\":\"video_d3d11_device\",\"type\":\"ptr\",\"value\":\"00000000027B6780\",\"exists\":1.0,\"is_ptr\":true},{\"key\":\"video_d3d11_context\",\"type\":\"ptr\",\"value\":\"00000000027B7B08\",\"exists\":1.0,\"is_ptr\":true},{\"key\":\"video_d3d11_swapchain\",\"type\":\"ptr\",\"value\":\"00000000027E8030\",\"exists\":1.0,\"is_ptr\":true}]},\"mode\":\"probe\",\"extra\":{},\"media\":\"\",\"error\":\"\",\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\probe-v2\\\\IVideoBench_probe-v2_probe.json\",\"supported\":1.0,\"runner\":{\"measured_frames\":0.0,\"warmup_frames\":0.0,\"measured_wall_ms\":563.01900000000001,\"frame_delta_us\":{\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0,\"min\":0.0},\"update_total_us\":{\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0,\"min\":0.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"gpu_status\":0.0,\"fps\":0.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0]},\"streams\":[{\"new_frames\":0.0,\"info\":{\"valid\":false},\"index\":0.0,\"update_us\":{\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0,\"min\":0.0}}],\"backend\":1.0}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 59 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "timed_out": false,
+      "streams": 0,
+      "cpu_percent": 72.1,
+      "cpu_samples": [
+        62.5,
+        218.8,
+        328.1,
+        421.9,
+        484.4,
+        609.4,
+        640.6,
+        671.9
+      ],
+      "stderr_tail": null,
+      "exit_code": 0
+    }
+  },
+  "metadata": {
+    "tool": "tests/bench.ps1",
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "modes_requested": [
+      "probe"
+    ],
+    "git_branch": "main",
+    "extension_dll": {
+      "sha256": "6DBFB449AB71639B6E84624753745C58C2CA602EA5D4C95EAB2E3B5DB2A8691F",
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll",
+      "built": "2026-10-24T22:55:39.5734096+08:00",
+      "size": 94720
+    },
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "assets": "live",
+    "tag": "probe-v2",
+    "ffmpeg_runtimes": [
+      {
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A",
+        "name": "avcodec-60.dll"
+      },
+      {
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77",
+        "name": "avformat-60.dll"
+      },
+      {
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B",
+        "name": "avutil-58.dll"
+      },
+      {
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2",
+        "name": "swscale-7.dll"
+      },
+      {
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77",
+        "name": "swresample-4.dll"
+      }
+    ],
+    "timestamp": "2026-10-24T22:57:32.0562012+08:00",
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "machine": {
+      "cores": 4,
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ],
+      "total_memory_mb": 18359.0,
+      "logical_processors": 8,
+      "powershell": "7.6.7",
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx",
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300"
+    }
+  }
+}

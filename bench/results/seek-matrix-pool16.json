@@ -1,0 +1,250 @@
+{
+  "modes": {
+    "seek": {
+      "wall_ms": 5839.1,
+      "mode": "seek",
+      "stdout_tail": [
+        "Peak memory used = 11201078 (0x00aaea36) bytes 10.68MB",
+        "**********************************.",
+        "Entering main loop.",
+        "**********************************.",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1/5 target=1",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=1 hit_us=740081",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2/5 target=3.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=2 hit_us=865747",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3/5 target=6",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=3 hit_us=967489",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4/5 target=8.50",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=4 hit_us=1099073",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5/5 target=11",
+        "IVIDEO_BENCH_PROGRESS mode=seek op=5 hit_us=699021",
+        "IVIDEO_BENCH_PROGRESS mode=seek finished ops=5",
+        "IVIDEO_BENCH_RESULT {\"tool\":\"IVideoBench-v1\",\"tag\":\"seek-matrix-pool16\",\"mode\":\"seek\",\"extra\":{},\"media\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\media\\\\1080p24_60s.mp4\",\"error\":\"\",\"failures\":[],\"result_path\":\"D:\\\\Users\\\\User\\\\Documents\\\\gml_ext\\\\IVideo\\\\bench\\\\results\\\\raw\\\\seek-matrix-pool16\\\\IVideoBench_seek-matrix-pool16_seek.json\",\"supported\":1.0,\"runner\":{\"measured_frames\":0.0,\"warmup_frames\":0.0,\"measured_wall_ms\":4396.4939999999997,\"frame_delta_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"update_total_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"game_fps\":60.0,\"display_refresh\":60.0,\"fps\":0.0,\"gpu_status\":-1.0,\"window\":[1280.0,720.0],\"display\":[1920.0,1080.0]},\"streams\":[{\"update_us\":{\"min\":0.0,\"p50\":0.0,\"p90\":0.0,\"p95\":0.0,\"p99\":0.0,\"max\":0.0,\"sum\":0.0,\"count\":0.0,\"avg\":0.0},\"new_frames\":0.0,\"info\":{\"valid\":false},\"index\":0.0}],\"backend\":1.0,\"seek\":{\"us\":{\"min\":699001.0,\"p50\":865725.0,\"p90\":967471.0,\"p95\":967471.0,\"p99\":967471.0,\"max\":1099049.0,\"sum\":4371298.0,\"count\":5.0,\"avg\":874259.59999999998},\"targets\":[1.0,3.5,6.0,8.5,11.0],\"total\":5.0,\"failures\":0.0}}",
+        "###game_end###0",
+        "Attempting to set gamepadcount to 0",
+        "Script_Free called with 59 and global 3",
+        "Unsetting previous scheduler resolution of 1"
+      ],
+      "dll_hash_before": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE",
+      "stdout_log": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\results\\raw\\seek-matrix-pool16\\IVideoBench_seek-matrix-pool16_seek.stdout.log",
+      "foreign_runner_pids": [],
+      "cpu_percent": 150.4,
+      "crash_dir": "",
+      "timed_out": false,
+      "cpu_total_ms": 8781.2,
+      "result": {
+        "tool": "IVideoBench-v1",
+        "tag": "seek-matrix-pool16",
+        "mode": "seek",
+        "extra": {},
+        "media": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\media\\1080p24_60s.mp4",
+        "error": "",
+        "failures": [],
+        "result_path": "",
+        "supported": 1.0,
+        "runner": {
+          "measured_frames": 0.0,
+          "warmup_frames": 0.0,
+          "measured_wall_ms": 4396.494,
+          "frame_delta_us": {
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0
+          },
+          "update_total_us": {
+            "min": 0.0,
+            "p50": 0.0,
+            "p90": 0.0,
+            "p95": 0.0,
+            "p99": 0.0,
+            "max": 0.0,
+            "sum": 0.0,
+            "count": 0.0,
+            "avg": 0.0
+          },
+          "game_fps": 60.0,
+          "display_refresh": 60.0,
+          "fps": 0.0,
+          "gpu_status": -1.0,
+          "window": [
+            1280.0,
+            720.0
+          ],
+          "display": [
+            1920.0,
+            1080.0
+          ]
+        },
+        "streams": [
+          {
+            "update_us": {
+              "min": 0.0,
+              "p50": 0.0,
+              "p90": 0.0,
+              "p95": 0.0,
+              "p99": 0.0,
+              "max": 0.0,
+              "sum": 0.0,
+              "count": 0.0,
+              "avg": 0.0
+            },
+            "new_frames": 0.0,
+            "info": {
+              "valid": false
+            },
+            "index": 0.0
+          }
+        ],
+        "backend": 1.0,
+        "seek": {
+          "us": {
+            "min": 699001.0,
+            "p50": 865725.0,
+            "p90": 967471.0,
+            "p95": 967471.0,
+            "p99": 967471.0,
+            "max": 1099049.0,
+            "sum": 4371298.0,
+            "count": 5.0,
+            "avg": 874259.6
+          },
+          "targets": [
+            1.0,
+            3.5,
+            6.0,
+            8.5,
+            11.0
+          ],
+          "total": 5.0,
+          "failures": 0.0
+        }
+      },
+      "exit_code": 0,
+      "crashed": false,
+      "stderr_tail": "[AVHWFramesContext @ 0000000002ba8380] Could not create the texture (80070057)",
+      "cpu_samples": [
+        15.6,
+        93.8,
+        203.1,
+        328.1,
+        531.2,
+        765.6,
+        1000.0,
+        1218.8,
+        1437.5,
+        1625.0,
+        1828.1,
+        2078.1,
+        2328.1,
+        2546.9,
+        2765.6,
+        3000.0,
+        3109.4,
+        3281.2,
+        3546.9,
+        3765.6,
+        3984.4,
+        4234.4,
+        4390.6,
+        4484.4,
+        4515.6,
+        4765.6,
+        4953.1,
+        5171.9,
+        5390.6,
+        5625.0,
+        5781.2,
+        5921.9,
+        5984.4,
+        6078.1,
+        6296.9,
+        6515.6,
+        6765.6,
+        6984.4,
+        7187.5,
+        7359.4,
+        7500.0,
+        7609.4,
+        7625.0,
+        7812.5,
+        8031.2,
+        8281.2,
+        8500.0,
+        8718.8,
+        8734.4,
+        8734.4,
+        8781.2
+      ],
+      "streams": 1,
+      "media": "1080p24_60s.mp4",
+      "dll_hash_after": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE"
+    }
+  },
+  "metadata": {
+    "timestamp": "2026-10-24T23:17:16.5283414+08:00",
+    "runtime_dir": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23",
+    "git_commit": "e208d54a0b43e9e738478861fd62280f4cd38af4",
+    "assets": "live",
+    "tag": "seek-matrix-pool16",
+    "wer_localdumps": true,
+    "git_branch": "main",
+    "tool": "tests/bench.ps1",
+    "repo": "D:\\Users\\User\\Documents\\gml_ext\\IVideo",
+    "modes_requested": [
+      "seek"
+    ],
+    "ffmpeg_runtimes": [
+      {
+        "sha256": "8AA83819BBD38B2B7B3D8C063441C503B67FC17AC2C06D1BF4DC033E16E04A2A",
+        "name": "avcodec-60.dll"
+      },
+      {
+        "sha256": "B6274C81DB6CC0158CDD25E06F88186185FCF6DA566D5398D41A11DCABBD1E77",
+        "name": "avformat-60.dll"
+      },
+      {
+        "sha256": "FF632288129CB2C9F045E8705A797643C3D351835AE5400E01172FC7B2FCC76B",
+        "name": "avutil-58.dll"
+      },
+      {
+        "sha256": "4BAC5CEFD1A807701163CEA90C31CD2880398A14E30B237423587802B0D00AC2",
+        "name": "swscale-7.dll"
+      },
+      {
+        "sha256": "C68AB564C3118FC119C9A040B90F6B30A1C04FCDC765E58A6FA2B04DDD0A6A77",
+        "name": "swresample-4.dll"
+      }
+    ],
+    "runner": "C:\\Users\\User\\AppData\\Local\\GameMakerCLI\\cache\\runtimes-gms2\\runtime-2026.0.0.23\\windows\\x64\\Runner.exe",
+    "extra_env": {
+      "IVIDEO_HW_FRAMES_POOL": "16",
+      "IVIDEO_DEBUG_LOG": "1"
+    },
+    "extension_dll": {
+      "size": 108544,
+      "path": "D:\\Users\\User\\Documents\\gml_ext\\IVideo\\bench\\project\\extensions\\IVideo\\IVideo.dll",
+      "built": "2026-10-24T23:16:03.3650586+08:00",
+      "sha256": "7EDF64E9A02B8D17379B061B5DC137F74BD6E2EBCD2557FDBA662AAF645A7FAE"
+    },
+    "machine": {
+      "powershell": "7.6.7",
+      "logical_processors": 8,
+      "os": "Microsoft Windows 11 家庭版 中文版 10.0.26300",
+      "gpu": [
+        "Todesk Virtual Dispaly Adapter",
+        "GameViewer Virtual Display Adapter",
+        "MuMu Virtual Display Adapter",
+        "AMD Radeon(TM) Vega 8 Graphics"
+      ],
+      "total_memory_mb": 18359.0,
+      "cores": 4,
+      "cpu": "AMD Ryzen 5 3500U with Radeon Vega Mobile Gfx"
+    }
+  }
+}
