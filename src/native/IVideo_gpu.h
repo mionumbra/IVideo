@@ -35,6 +35,7 @@ namespace ivideo {
 enum class GpuBackendKind : std::int32_t {
     None = 0,
     D3D11 = 1,
+    GLES = 2,
 };
 
 // Destination rectangle in output-surface pixels (top-left origin).
@@ -43,6 +44,13 @@ struct PresentRect {
     std::int32_t y = 0;
     std::int32_t width = 0;
     std::int32_t height = 0;
+};
+
+enum class PresentStatus : std::int32_t {
+    Ok = 0,
+    NeedRebind = 1,
+    UnsupportedFrame = 2,
+    DeviceLost = 3,
 };
 
 class IVideoGpuBackend {
@@ -71,6 +79,13 @@ public:
     // (AV_PIX_FMT_D3D11). 0 = hardware frames unsupported.
     virtual int hwPixelFormat() const noexcept = 0;
 
+    // True when this backend presents ordinary CPU-decoded YUV frames (no
+    // hardware decoder): the player keeps decoded AVFrames instead of
+    // converting them to RGBA on the worker, and presentFrame() uploads the
+    // planes and converts them on the GPU. Used by the Android GLES backend;
+    // the D3D11 backend requires hardware frames and returns false.
+    virtual bool supportsCpuFrames() const noexcept { return false; }
+
     // Bind the currently active GameMaker render target as this player's output.
     // Called while the surface is the current target (surface_set_target +
     // draw_flush). Returns a binding id > 0 on success, 0 when GPU presentation
@@ -92,6 +107,12 @@ public:
     // format, lost surface); the caller counts it as a dropped frame and keeps
     // the CPU fallback available.
     virtual bool presentFrame(std::int32_t binding, const AVFrame* frame, const PresentRect& dest) = 0;
+
+    // Distinguish recoverable output loss from unsupported frames or device loss.
+    virtual PresentStatus presentFrameEx(std::int32_t binding, const AVFrame* frame, const PresentRect& dest)
+    {
+        return presentFrame(binding, frame, dest) ? PresentStatus::Ok : PresentStatus::NeedRebind;
+    }
 
     // True when the output texture behind `binding` is still the one the
     // GameMaker surface currently owns. Returns false after the runner recreated

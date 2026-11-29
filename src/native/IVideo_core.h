@@ -22,7 +22,7 @@ struct OutputLimit {
 
 inline constexpr std::int32_t kMaximumLimitDimension = 16'384;
 inline constexpr std::uint32_t kMaximumFrameDimension = 16'384;
-inline constexpr double kMaximumTimestampSeconds = static_cast<double>(INT64_MAX) / 10'000'000.0;
+inline constexpr double kMaximumTimestampSeconds = 900'000'000'000.0;
 
 bool makeOutputLimit(std::int32_t mode, std::int32_t width, std::int32_t height, OutputLimit& output);
 bool validateFrameDimensions(std::uint32_t width, std::uint32_t height, std::int32_t& frameBytes);

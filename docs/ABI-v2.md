@@ -80,6 +80,10 @@ var newFrame = (ret & (1 << 46)) != 0;
 | 56 | i32 | present mode (`IVideoPresentMode`) |
 | 60 | i32 | last presented CPU upload slot |
 
+> **GML note:** `buffer_peek()` returns `int64`; `int64 / int64` is integer division
+> (`1280 / 720 == 1`). Cast sizes with `real()` before computing aspect ratios or scales;
+> the bundled `IVideoPlayer` already publishes `width`/`height`/`source_*` as reals.
+
 The native side writes the buffer during `ivideo_update`, before returning.
 The buffer must stay alive until `ivideo_close`/`ivideo_shutdown`.
 

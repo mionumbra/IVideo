@@ -4,9 +4,18 @@ param(
     [string]$Profile = "baseline",
     [string]$SourceDir = "",
     [string]$BashExe = "",
+    # Directory providing GNU make + nasm for the FFmpeg MSVC/GNU-make build
+    # (e.g. the WinLibs mingw64\bin directory). Auto-detected when omitted.
+    [string]$HostToolchainBinDir = "",
+    # Optional explicit nasm.exe; defaults to nasm from HostToolchainBinDir/PATH.
+    [string]$NasmExe = "",
     [string]$VisualStudioInstallation = "",
+    [string]$CMakeExe = "",
     [string]$CMakeGenerator = "Visual Studio 18 2026",
     [string]$CMakeToolset = "v145",
+    # Kept below the logical CPU count on purpose: FFmpeg builds are long and
+    # this helper is expected to run on workstations that also do other builds.
+    [int]$FFmpegJobs = 4,
     [switch]$IgnoreGitProxy,
     [switch]$Clean,
     [switch]$RegenerateBindings,
@@ -20,6 +29,118 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot ".."))
+
+function Find-Executable {
+    param([string]$Name)
+
+    $command = Get-Command $Name -ErrorAction SilentlyContinue
+    if ($null -ne $command) {
+        return $command.Source
+    }
+
+    return ""
+}
+
+function Resolve-HostToolchainBinDir {
+    param([string]$Requested)
+
+    if (![string]::IsNullOrWhiteSpace($Requested)) {
+        $resolved = [IO.Path]::GetFullPath($Requested)
+        if (!(Test-Path -LiteralPath $resolved)) {
+            throw "Host toolchain directory not found: $resolved"
+        }
+        return $resolved
+    }
+
+    # 1) make + nasm already on PATH.
+    $makeExe = Find-Executable "make.exe"
+    if ([string]::IsNullOrWhiteSpace($makeExe)) {
+        $makeExe = Find-Executable "make"
+    }
+    $nasmExe = Find-Executable "nasm.exe"
+    if ([string]::IsNullOrWhiteSpace($nasmExe)) {
+        $nasmExe = Find-Executable "nasm"
+    }
+    if (![string]::IsNullOrWhiteSpace($makeExe) -and ![string]::IsNullOrWhiteSpace($nasmExe)) {
+        $makeDir = Split-Path -Parent $makeExe
+        if (Test-Path -LiteralPath (Join-Path $makeDir "nasm.exe")) {
+            return $makeDir
+        }
+    }
+
+    # 2) Common local toolchain layouts (WinLibs WinGet package, MSYS2).
+    $candidates = @()
+    $winLibsRoot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages"
+    if (Test-Path -LiteralPath $winLibsRoot) {
+        $candidates += @(Get-ChildItem -LiteralPath $winLibsRoot -Directory -Filter "BrechtSanders.WinLibs*" -ErrorAction SilentlyContinue |
+            ForEach-Object { Join-Path $_.FullName "mingw64\bin" })
+    }
+    $candidates += @(
+        "D:\msys64\ucrt64\bin",
+        "C:\msys64\ucrt64\bin",
+        "D:\msys64\mingw64\bin",
+        "C:\msys64\mingw64\bin"
+    )
+    foreach ($candidate in $candidates) {
+        if ((Test-Path -LiteralPath (Join-Path $candidate "make.exe")) -and
+            (Test-Path -LiteralPath (Join-Path $candidate "nasm.exe"))) {
+            return [IO.Path]::GetFullPath($candidate)
+        }
+    }
+
+    throw "GNU make + nasm were not found. Pass -HostToolchainBinDir <dir containing make.exe and nasm.exe> (for example the WinLibs mingw64\bin directory) or add both to PATH."
+}
+
+function Resolve-CMakeExe {
+    param([string]$Requested)
+
+    $candidates = @()
+    if (![string]::IsNullOrWhiteSpace($Requested)) { $candidates += $Requested }
+    $candidates += @(
+        (Find-Executable "cmake.exe"),
+        (Find-Executable "cmake"),
+        "D:\Program Files\CMake\bin\cmake.exe",
+        "C:\Program Files\CMake\bin\cmake.exe"
+    )
+    foreach ($candidate in $candidates) {
+        if (![string]::IsNullOrWhiteSpace($candidate) -and (Test-Path -LiteralPath $candidate)) {
+            return [IO.Path]::GetFullPath($candidate)
+        }
+    }
+
+    throw "CMake was not found. Pass -CMakeExe <path to cmake.exe> or add CMake to PATH."
+}
+
+function Resolve-DumpbinExe {
+    param([string]$Requested, [string]$VisualStudioPath)
+
+    if (![string]::IsNullOrWhiteSpace($Requested)) {
+        $resolved = [IO.Path]::GetFullPath($Requested)
+        if (!(Test-Path -LiteralPath $resolved)) {
+            throw "dumpbin.exe not found: $resolved"
+        }
+        return $resolved
+    }
+
+    $onPath = Find-Executable "dumpbin.exe"
+    if (![string]::IsNullOrWhiteSpace($onPath)) {
+        return [IO.Path]::GetFullPath($onPath)
+    }
+
+    $toolRoot = Join-Path $VisualStudioPath "VC\Tools\MSVC"
+    if (Test-Path -LiteralPath $toolRoot) {
+        $toolset = Get-ChildItem -LiteralPath $toolRoot -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending | Select-Object -First 1
+        if ($null -ne $toolset) {
+            $candidate = Join-Path $toolset.FullName "bin\Hostx64\x64\dumpbin.exe"
+            if (Test-Path -LiteralPath $candidate) {
+                return $candidate
+            }
+        }
+    }
+
+    throw "dumpbin.exe was not found. Run from a Visual Studio x64 developer environment or pass -VisualStudioInstallation."
+}
 
 if ([string]::IsNullOrWhiteSpace($SourceDir)) {
     $SourceDir = Join-Path $repoRoot ".deps\ffmpeg-$FFmpegVersion"
@@ -81,11 +202,17 @@ if (!$SkipFFmpegBuild) {
             "C:\Program Files\Git\bin\bash.exe"
         )
         $BashExe = $bashCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+        if ([string]::IsNullOrWhiteSpace($BashExe)) {
+            $BashExe = Find-Executable "bash.exe"
+        }
     }
     if ([string]::IsNullOrWhiteSpace($BashExe) -or !(Test-Path -LiteralPath $BashExe)) {
         throw "A Bash executable was not found; pass -BashExe explicitly"
     }
+    $HostToolchainBinDir = Resolve-HostToolchainBinDir $HostToolchainBinDir
 }
+
+$cmakeExe = Resolve-CMakeExe $CMakeExe
 
 if ($RegenerateBindings -and !$SkipExtgen) {
     $extgen = Get-Command extgen -ErrorAction SilentlyContinue
@@ -107,6 +234,11 @@ if (!$SkipFFmpegBuild) {
         Profile = $Profile
         Linkage = "static"
         BashExe = $BashExe
+        HostToolchainBinDir = $HostToolchainBinDir
+        Jobs = $FFmpegJobs
+    }
+    if (![string]::IsNullOrWhiteSpace($NasmExe)) {
+        $ffmpegBuildArgs.NasmExe = $NasmExe
     }
     if ($Clean) {
         $ffmpegBuildArgs.Clean = $true
@@ -120,48 +252,68 @@ $configureArgs = @(
     "-B", $buildDir,
     "-G", $CMakeGenerator,
     "-A", "x64",
-    "-T", $CMakeToolset,
     "-DEXT_OUTPUT_DIR=$repoRoot/project/extensions/IVideo",
     "-DFFMPEG_ROOT=$ffmpegRoot",
     "-DIVIDEO_LINK_FFMPEG_STATIC=ON",
     "-DIVIDEO_BUNDLE_FFMPEG_RUNTIME=OFF"
 )
+if (![string]::IsNullOrWhiteSpace($CMakeToolset)) {
+    $configureArgs += @("-T", $CMakeToolset)
+}
 if ($Clean) {
     $configureArgs += "--fresh"
 }
 
-& cmake @configureArgs
+& $cmakeExe @configureArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Single-DLL CMake configuration failed"
 }
-& cmake --build $buildDir --config Release
+& $cmakeExe --build $buildDir --config Release
 if ($LASTEXITCODE -ne 0) {
     throw "Single-DLL build failed"
 }
 
+# A single-DLL release ships exactly one Windows extension binary. Any FFmpeg
+# runtime DLLs still sitting next to the extension are stale shared-runtime
+# leftovers from the incremental/dev setup; keep them in the scratch folder
+# instead of deleting them so a shared-runtime comparison stays possible.
 $extensionDir = Join-Path $repoRoot "project\extensions\IVideo"
-foreach ($runtimeName in @(
-    "avutil-60.dll",
-    "avcodec-62.dll",
-    "avformat-62.dll",
-    "swscale-9.dll",
-    "swresample-6.dll")) {
-    $runtimePath = Join-Path $extensionDir $runtimeName
-    if (Test-Path -LiteralPath $runtimePath) {
-        Remove-Item -LiteralPath $runtimePath -Force
+$staleRuntimeDir = Join-Path $repoRoot "out\windows-build\stale-ffmpeg-dlls"
+$stalePatterns = @(
+    "avcodec-*.dll",
+    "avformat-*.dll",
+    "avutil-*.dll",
+    "swscale-*.dll",
+    "swresample-*.dll",
+    "avfilter-*.dll",
+    "avdevice-*.dll",
+    "postproc-*.dll"
+)
+$movedStaleDlls = @()
+foreach ($pattern in $stalePatterns) {
+    foreach ($runtime in @(Get-ChildItem -LiteralPath $extensionDir -Filter $pattern -File -ErrorAction SilentlyContinue)) {
+        if (!(Test-Path -LiteralPath $staleRuntimeDir)) {
+            New-Item -ItemType Directory -Path $staleRuntimeDir -Force | Out-Null
+        }
+        Move-Item -LiteralPath $runtime.FullName -Destination (Join-Path $staleRuntimeDir $runtime.Name) -Force
+        $movedStaleDlls += $runtime.Name
     }
+}
+if ($movedStaleDlls.Count -gt 0) {
+    "Moved stale shared FFmpeg runtime DLLs to ${staleRuntimeDir}: $($movedStaleDlls -join ', ')"
 }
 
 $extensionDlls = @(Get-ChildItem -LiteralPath $extensionDir -Filter "*.dll")
 if ($extensionDlls.Count -ne 1 -or $extensionDlls[0].Name -ne "IVideo.dll") {
-    throw "Expected IVideo.dll to be the only DLL in $extensionDir"
+    throw "Expected IVideo.dll to be the only DLL in $extensionDir (found: $($extensionDlls.Name -join ', '))"
 }
 
-$dependencies = & dumpbin.exe /nologo /dependents $extensionDlls[0].FullName
+$dumpbinExe = Resolve-DumpbinExe "" $VisualStudioInstallation
+$dependencies = & $dumpbinExe /nologo /dependents $extensionDlls[0].FullName
 if ($LASTEXITCODE -ne 0) {
     throw "Could not inspect IVideo.dll dependencies"
 }
-$ffmpegDependency = $dependencies | Select-String -Pattern '(?i)\b(?:avutil|avcodec|avformat|swscale|swresample)-\d+\.dll\b'
+$ffmpegDependency = $dependencies | Select-String -Pattern '(?i)\b(?:avutil|avcodec|avformat|avfilter|avdevice|swscale|swresample|postproc)-\d+\.dll\b'
 if ($null -ne $ffmpegDependency) {
     throw "IVideo.dll still depends on a shared FFmpeg runtime: $ffmpegDependency"
 }
@@ -205,5 +357,8 @@ if ($RunGameMaker) {
     }
 }
 
-$sizeMiB = [Math]::Round($extensionDlls[0].Length / 1MB, 2)
-"Single-DLL pipeline ready: $($extensionDlls[0].FullName) ($sizeMiB MiB, profile=$Profile, extgen=$($RegenerateBindings -and !$SkipExtgen), ffmpegBuild=$(!$SkipFFmpegBuild), gmCompile=$(!$SkipGameMakerCompile), gmRun=$RunGameMaker)"
+$extensionDll = $extensionDlls[0]
+$sizeMiB = [Math]::Round($extensionDll.Length / 1MB, 2)
+$dependencyList = @($dependencies | Select-String -Pattern '^\s+\S+\.dll$' | ForEach-Object { $_.Line.Trim() })
+"IVideo.dll dependencies: $($dependencyList -join ', ')"
+"Single-DLL pipeline ready: $($extensionDll.FullName) ($sizeMiB MiB, profile=$Profile, extgen=$($RegenerateBindings -and !$SkipExtgen), ffmpegBuild=$(!$SkipFFmpegBuild), gmCompile=$(!$SkipGameMakerCompile), gmRun=$RunGameMaker, staleRuntimesMoved=$($movedStaleDlls.Count))"

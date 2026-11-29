@@ -48,7 +48,19 @@ function __ivideo_test_check_surface(_player, _readback, _width, _height, _sampl
 			var _expected = buffer_peek(layout_buffer, _reference_offset + _channel, buffer_u8);
 			var _actual = buffer_peek(_readback, _actual_offset + _channel, buffer_u8);
 			if (abs(_expected - _actual) > _tolerance) {
-				return([false, _i, _channel, _expected, _actual]);
+				var _actual_rgba = [
+					buffer_peek(_readback, _actual_offset + 0, buffer_u8),
+					buffer_peek(_readback, _actual_offset + 1, buffer_u8),
+					buffer_peek(_readback, _actual_offset + 2, buffer_u8),
+					buffer_peek(_readback, _actual_offset + 3, buffer_u8)
+				];
+				var _expected_rgba = [
+					buffer_peek(layout_buffer, _reference_offset + 0, buffer_u8),
+					buffer_peek(layout_buffer, _reference_offset + 1, buffer_u8),
+					buffer_peek(layout_buffer, _reference_offset + 2, buffer_u8),
+					buffer_peek(layout_buffer, _reference_offset + 3, buffer_u8)
+				];
+				return([false, _i, _channel, _expected, _actual, string(_actual_rgba), string(_expected_rgba)]);
 			};
 		};
 	};
@@ -117,6 +129,11 @@ test_stress_serial = 0;
 test_stress_wait_limit = 120;
 var _stress_wait_override = environment_get_variable("IVIDEO_TEST_STRESS_WAIT");
 if (_stress_wait_override != "") test_stress_wait_limit = max(30, round(real(_stress_wait_override)));
+// Main-thread cost of the hot path (one update() per player per step), measured
+// with get_timer() around the calls so each platform reports its real cost.
+test_update_total_us = 0;
+test_update_samples = 0;
+test_update_max_us = 0;
 layout_checked = false;
 integrity_checks = 0;
 integrity_failures = 0;
@@ -161,13 +178,22 @@ _missing.close();
 
 // --- open the two test players ----------------------------------------------
 var _path = working_directory + "smoke.mp4";
+var _save_dir = "";
 test_staged_path = "";
 if (os_type == os_android) {
-	test_staged_path = save_directory + "ivideo-smoke.mp4";
+	// Included files are packaged inside the APK, so FFmpeg cannot open the
+	// asset path directly. Stage a real copy in the writable save directory.
+	// `game_save_id` is the portable GameMaker builtin (there is no
+	// save_directory builtin; using it aborts this Create event on Android).
+	_save_dir = game_save_id;
+	if (string_length(_save_dir) > 0 && string_char_at(_save_dir, string_length(_save_dir)) != "/") {
+		_save_dir += "/";
+	};
+	test_staged_path = _save_dir + "ivideo-smoke.mp4";
 	if (file_exists(test_staged_path)) file_delete(test_staged_path);
 	file_copy(_path, test_staged_path);
 	if (!file_exists(test_staged_path)) {
-		show_debug_message("IVIDEO_TEST_FAIL could not stage Android smoke asset");
+		show_debug_message("IVIDEO_TEST_FAIL could not stage Android smoke asset from " + _path + " to " + test_staged_path);
 		game_end();
 		exit;
 	};
@@ -176,6 +202,47 @@ if (os_type == os_android) {
 
 test_first = new IVideoPlayer(_path);
 test_second = new IVideoPlayer(_path, IVideoOutputLimitMode.Contain, 160, 90);
+
+// Optional 1920x1080@60 performance clip. Stage it before launching:
+//   rooted device/emulator: adb push bench/media/1080p60.mp4 \
+//       /data/data/<package>/files/perf-1080p60.mp4   (chown to the app uid)
+//   any device:             adb push bench/media/1080p60.mp4 \
+//       /sdcard/Android/data/<package>/files/perf-1080p60.mp4
+// The performance stage at the end of the test then measures the real
+// main-thread cost of the presentation path at 1080p60 instead of the 320x180
+// smoke clip. Candidates are checked in order; none present = functional run.
+test_perf = -1;
+if (os_type == os_android) {
+	// The 1080p60 perf clip ships as an included file (452 KB) so the perf stage
+	// works on unrooted phones too; stage it into the save directory like smoke.
+	var _perf_staged = _save_dir + "ivideo-perf-1080p60.mp4";
+	if (!file_exists(_perf_staged)) {
+		file_copy(working_directory + "perf-1080p60.mp4", _perf_staged);
+	};
+	var _perf_candidates = [
+		_perf_staged,
+		_save_dir + "perf-1080p60.mp4",
+		"/sdcard/Android/data/com.teammio.ivideo/files/perf-1080p60.mp4",
+		"/storage/emulated/0/Android/data/com.teammio.ivideo/files/perf-1080p60.mp4"
+	];
+	for (var _perf_index = 0; _perf_index < array_length(_perf_candidates); _perf_index++) {
+		if (file_exists(_perf_candidates[_perf_index])) {
+			test_perf = new IVideoPlayer(_perf_candidates[_perf_index]);
+			if (test_perf.handle > 0) {
+				show_debug_message("[IVideo] perf clip: " + _perf_candidates[_perf_index]);
+				break;
+			};
+			test_perf = -1;
+		};
+	};
+};
+test_perf_steps = 0;
+test_perf_max_steps = 240;   // 4 s at 60 steps/s, 240 presentations at 60 fps
+test_perf_total_us = 0;
+test_perf_samples = 0;
+test_perf_max_us = 0;
+test_perf_frames = 0;
+test_perf_last_serial = 0;
 
 if (!test_first.supported) {
 	show_debug_message("IVIDEO_TEST_FAIL backend not supported");
@@ -189,3 +256,23 @@ if ((test_first.handle <= 0) || (test_second.handle <= 0) || (test_first.handle 
 };
 
 show_debug_message($"IVIDEO_TEST_INFO backend={test_first.backend} supported={test_first.supported} force_cpu={test_force_cpu}");
+
+/// @ignore
+/// @desc Emit the single machine-readable PASS line. Called after the optional
+///       1080p60 performance stage so the line carries both the correctness
+///       results and the measured main-thread cost of the presentation path.
+__ivideo_test_pass_report = function() {
+	show_debug_message(
+		$"IVIDEO_TEST_PASS handles={test_first.handle},{test_second.handle}"
+		+ $" backend={test_first.backend} decode={test_first.decode_backend} present={test_first.present_mode}"
+		+ $" size={test_first.width}x{test_first.height} limited={test_second.width}x{test_second.height}"
+		+ $" serial={test_first.serial} timestamp={string_format(test_first.timestamp, 0, 3)}"
+		+ $" new_frames={test_new_frames}/{test_new_frames_second} stress=10 integrity={integrity_checks}"
+		+ $" tolerance={test_tolerance} force_cpu={test_force_cpu}"
+		+ $" update_avg_us={(test_update_samples > 0) ? (test_update_total_us div test_update_samples) : 0}"
+		+ $" update_max_us={test_update_max_us} update_samples={test_update_samples}"
+		+ $" perf_path={(test_perf != -1) ? "1080p60" : "none"}"
+		+ $" perf_avg_us={(test_perf_samples > 0) ? (test_perf_total_us div test_perf_samples) : 0}"
+		+ $" perf_max_us={test_perf_max_us} perf_samples={test_perf_samples} perf_frames={test_perf_frames}"
+		+ $" gpu_status={ivideo_get_gpu_status()} elapsed_ms={(get_timer() - test_start_ms) / 1000}");
+};

@@ -75,6 +75,8 @@ enum class FrameKind : std::uint32_t {
 
 struct RingEntry {
     std::uint32_t generation = 0;
+    std::uint32_t formatGeneration = 0;
+    std::uint32_t uploadGeneration = 0;
     std::uint32_t serial = 0;
     std::uint32_t slot = 0;
     FrameKind kind = FrameKind::Cpu;
@@ -203,7 +205,6 @@ struct VideoPlayerCore::Impl {
         : path(std::move(videoPath))
     {
         control.pendingLimit = limit;
-        outputLimit = limit;
         retainedFrame = av_frame_alloc();
     }
 
@@ -216,7 +217,6 @@ struct VideoPlayerCore::Impl {
     }
 
     std::string path;
-    OutputLimit outputLimit;
     ivideo::IVideoGpuBackend* gpuBackend = nullptr;
 
     // ---- thread / lifecycle ----
@@ -237,6 +237,7 @@ struct VideoPlayerCore::Impl {
     std::atomic<std::uint32_t> formatGeneration{0};
     std::atomic<std::uint32_t> pipelineGeneration{1};
     std::atomic_bool ended{false};
+    std::atomic_bool decoderEof{false};
     std::atomic_bool playbackStarted{false};
 
     // ---- clock (main publishes, worker reads) ----
@@ -248,6 +249,7 @@ struct VideoPlayerCore::Impl {
     struct ControlState {
         bool seekPending = false;
         double seekTarget = 0.0;
+        std::uint32_t seekPipelineGeneration = 0;
         bool reconfigurePending = false;
         OutputLimit pendingLimit;
     } control;
@@ -280,6 +282,7 @@ struct VideoPlayerCore::Impl {
     FrameRing ring;
     std::atomic<std::uint32_t> freeSlots{0};
     std::uint32_t presentedSlot = kInvalidSlot;
+    bool presentedSlotReleased = false;
     std::uint32_t presentedSerial = 0;
     std::int64_t presentedPts100ns = kNoPts;
     std::uint32_t lastTickGeneration = 0;
@@ -288,11 +291,11 @@ struct VideoPlayerCore::Impl {
     bool gpuNeedsRebind = false;
     std::int32_t gpuPresentFailures = 0;
     std::uint32_t gpuUnboundTicks = 0;
-    // Last GPU frame that could not be presented because no output surface was
-    // bound yet; re-presented immediately once ivideo_bind_surface succeeds, so
-    // a paused player becomes drawable on the next update (gml-layer contract).
+    // Keep the latest GPU frame across surface replacement, including while
+    // paused or ended. Re-present it only after a failed present or a rebind.
     AVFrame* retainedFrame = nullptr;
     bool retainedValid = false;
+    bool retainedNeedsPresent = false;
     std::int64_t retainedPts100ns = kNoPts;
     std::uint32_t retainedSerial = 0;
 
@@ -320,7 +323,7 @@ struct VideoPlayerCore::Impl {
     std::chrono::steady_clock::time_point waitingSince = std::chrono::steady_clock::now();
     AVFrame* gpuFrames[kMaximumGpuFramePoolCapacity]{};
     int presentLogCount = 0;
-    int updateLogRemaining = 5;
+    std::atomic<int> updateLogRemaining{5};
     bool lastPresentResult = true;
     std::atomic<std::uint64_t> deliveredFrames{0};
     std::atomic<std::uint64_t> droppedLateFrames{0};
@@ -455,6 +458,7 @@ struct VideoPlayerCore::Impl {
 
     void publishFormat()
     {
+        std::lock_guard lock(presentMutex);
         if (!decoder) {
             return;
         }
@@ -469,22 +473,33 @@ struct VideoPlayerCore::Impl {
         const double frameDuration = decoder->frameDurationSeconds();
         publishedFrameRate.store(frameDuration > 0.0 ? 1.0 / frameDuration : 0.0, std::memory_order_release);
         publishedDecodeBackend.store(static_cast<std::int32_t>(decoder->backend()), std::memory_order_release);
-        const bool gpuPath = !softwareMode
-            && decoder->backend() == IVideoDecodeBackend::D3D11VA
+        const bool hwDecodeGpuPath = decoder->backend() == IVideoDecodeBackend::D3D11VA
             && gpuBackend != nullptr
-            && gpuBackend->available();
+            && gpuBackend->available()
+            && gpuBackend->hwPixelFormat() > 0;
+        // Backends that convert ordinary CPU-decoded YUV frames on the GPU
+        // (Android GLES) present through the same "SurfaceGPU" model: the worker
+        // keeps the decoded AVFrames and the main thread uploads/renders them.
+        const bool cpuFrameGpuPath = gpuBackend != nullptr
+            && gpuBackend->available()
+            && gpuBackend->supportsCpuFrames();
+        const bool gpuPath = !softwareMode && (hwDecodeGpuPath || cpuFrameGpuPath);
         publishedPresentMode.store(static_cast<std::int32_t>(gpuPath ? IVideoPresentMode::SurfaceGPU : IVideoPresentMode::BufferCPU),
             std::memory_order_release);
         workerFrameDurationNs = decoder->frameDurationSeconds() > 0.0
             ? static_cast<std::int64_t>(decoder->frameDurationSeconds() * 1'000'000'000.0)
             : static_cast<std::int64_t>(kDefaultFrameDurationSeconds * 1'000'000'000.0);
         formatGeneration.fetch_add(1, std::memory_order_acq_rel);
-        workerPipelineGeneration = pipelineGeneration.load(std::memory_order_acquire);
         ivideo::debug::write(
-            "player \"%s\": publishFormat gen=%u backend=%d presentMode=%d %ux%u -> %ux%u frameBytes=%d fps=%.2f",
+            "player \"%s\": publishFormat gen=%u backend=%d presentMode=%d %ux%u -> %ux%u frameBytes=%d fps=%.2f"
+            " gpuBackend=%p gpuAvailable=%d supportsCpuFrames=%d softwareMode=%d",
             path.c_str(), formatGeneration.load(std::memory_order_acquire), static_cast<int>(decoder->backend()),
             publishedPresentMode.load(std::memory_order_acquire), decoder->sourceWidth(), decoder->sourceHeight(),
-            outputW, outputH, decoder->frameBytes(), publishedFrameRate.load(std::memory_order_acquire));
+            outputW, outputH, decoder->frameBytes(), publishedFrameRate.load(std::memory_order_acquire),
+            static_cast<void*>(gpuBackend),
+            (gpuBackend != nullptr && gpuBackend->available()) ? 1 : 0,
+            (gpuBackend != nullptr && gpuBackend->supportsCpuFrames()) ? 1 : 0,
+            softwareMode ? 1 : 0);
     }
 
     void setPresentMode(IVideoPresentMode presentMode) noexcept
@@ -493,8 +508,8 @@ struct VideoPlayerCore::Impl {
     }
 
     // ---------------------------------------------------------------------
-    // Worker mode setup. Called only once the ring has been drained, so no
-    // entry references a slot that is about to be re-initialised.
+    // Worker mode setup excludes the consumer before retiring old entries and
+    // resetting slot ownership. Never acquire presentMutex under bindMutex.
     // ---------------------------------------------------------------------
 
     std::uint32_t gpuPoolCapacity = kGpuFramePoolCapacity;
@@ -538,6 +553,8 @@ struct VideoPlayerCore::Impl {
 
     void setupMode()
     {
+        std::lock_guard presentLock(presentMutex);
+        resetPresentationLocked();
         const std::int32_t frameBytes = publishedFrameBytes.load(std::memory_order_acquire);
         const std::int32_t presentMode = publishedPresentMode.load(std::memory_order_acquire);
         if (frameBytes <= 0) {
@@ -580,6 +597,8 @@ struct VideoPlayerCore::Impl {
 
     void setupCompatMode()
     {
+        std::lock_guard lock(presentMutex);
+        resetPresentationLocked();
         const std::int32_t frameBytes = publishedFrameBytes.load(std::memory_order_acquire);
         if (frameBytes <= 0) {
             mode = PresentationMode::None;
@@ -623,19 +642,26 @@ struct VideoPlayerCore::Impl {
 
     bool waitRingEmpty()
     {
-        while (!stopForClose.load(std::memory_order_relaxed)) {
-            if (ring.size() == 0) {
-                return true;
-            }
-            waitForProgress();
-        }
-        return false;
+        // The worker is the only producer and is idle here. Taking the consumer
+        // lock lets us retire both queued and already-presented slots together.
+        std::lock_guard lock(presentMutex);
+        resetPresentationLocked();
+        return !stopForClose.load(std::memory_order_relaxed);
     }
 
     bool beginGenerationReset()
     {
-        pipelineGeneration.fetch_add(1, std::memory_order_acq_rel);
-        return waitRingEmpty();
+        std::lock_guard lock(presentMutex);
+        {
+            std::lock_guard controlLock(controlMutex);
+            // A pending seek owns its published epoch; maintenance must not
+            // advance past it or adopt it before the seek has been processed.
+            if (!control.seekPending) {
+                workerPipelineGeneration = pipelineGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
+            }
+        }
+        resetPresentationLocked();
+        return !stopForClose.load(std::memory_order_relaxed);
     }
 
     // Detects upload-buffer re-binds while running on the CPU path.
@@ -670,23 +696,85 @@ struct VideoPlayerCore::Impl {
     {
         {
             std::lock_guard lock(controlMutex);
+            control.seekPipelineGeneration = pipelineGeneration.fetch_add(1, std::memory_order_acq_rel) + 1;
             control.seekPending = true;
             control.seekTarget = std::max(0.0, seconds);
+            postSeekFirstFrame.store(true, std::memory_order_release);
+            decoderEof.store(false, std::memory_order_release);
+            ended.store(false, std::memory_order_release);
+            updateLogRemaining.store(5, std::memory_order_relaxed);
+            setState(State::Seeking);
+            controlGeneration.fetch_add(1, std::memory_order_release);
         }
-        controlGeneration.fetch_add(1, std::memory_order_acq_rel);
-        postSeekFirstFrame.store(true, std::memory_order_release);
-        updateLogRemaining = 5;
-        setState(State::Seeking);
-        pipelineGeneration.fetch_add(1, std::memory_order_acq_rel);
         wakeWorker();
     }
 
     void releasePresentedSlotLocked() noexcept
     {
         if (presentedSlot != kInvalidSlot) {
-            releaseSlot(presentedSlot);
+            if (!presentedSlotReleased) {
+                releaseSlot(presentedSlot);
+            }
             presentedSlot = kInvalidSlot;
+            presentedSlotReleased = false;
         }
+    }
+
+    void clearRetainedFrameLocked() noexcept
+    {
+        retainedValid = false;
+        if (retainedFrame != nullptr) {
+            av_frame_unref(retainedFrame);
+        }
+        retainedNeedsPresent = false;
+    }
+
+    void resetPresentationLocked() noexcept
+    {
+        RingEntry entry;
+        while (ring.pop(entry)) {
+            releaseEntry(entry);
+        }
+        releasePresentedSlotLocked();
+        clearRetainedFrameLocked();
+        everPresented = false;
+        presentedPts100ns = kNoPts;
+        lastTickGeneration = pipelineGeneration.load(std::memory_order_acquire);
+    }
+
+    bool presentGpuFrameLocked(const AVFrame* frame)
+    {
+        const std::uint64_t dims = packedOutputDims.load(std::memory_order_acquire);
+        ivideo::PresentRect rect{};
+        rect.width = static_cast<std::int32_t>(unpackWidth(dims));
+        rect.height = static_cast<std::int32_t>(unpackHeight(dims));
+        const auto status = rect.width > 0 && rect.height > 0
+            ? gpuBackend->presentFrameEx(gpuBinding, frame, rect)
+            : ivideo::PresentStatus::UnsupportedFrame;
+        if (presentLogCount < 5) {
+            ++presentLogCount;
+            ivideo::debug::write("player \"%s\": presentFrame #%d binding=%d status=%d",
+                path.c_str(), presentLogCount, gpuBinding, static_cast<int>(status));
+        }
+        switch (status) {
+        case ivideo::PresentStatus::Ok:
+            gpuPresentFailures = 0;
+            gpuUnboundTicks = 0;
+            gpuNeedsRebind = false;
+            return true;
+        case ivideo::PresentStatus::UnsupportedFrame:
+        case ivideo::PresentStatus::DeviceLost:
+            requestSoftwareFallbackLocked();
+            break;
+        case ivideo::PresentStatus::NeedRebind:
+            gpuNeedsRebind = true;
+            ++gpuPresentFailures;
+            if (gpuPresentFailures >= 3) {
+                requestSoftwareFallbackLocked();
+            }
+            break;
+        }
+        return false;
     }
 
     // Returns the serial of the newly presented frame (0 when nothing changed).
@@ -699,12 +787,16 @@ struct VideoPlayerCore::Impl {
             everPresented = false;
             presentedPts100ns = kNoPts;
             releasePresentedSlotLocked();
-            if (retainedFrame != nullptr) {
-                av_frame_unref(retainedFrame);
-            }
-            retainedValid = false;
+            clearRetainedFrameLocked();
         }
 
+        const std::uint32_t currentFormatGeneration = formatGeneration.load(std::memory_order_acquire);
+        const std::uint32_t currentUploadGeneration = uploadGenerationAtomic.load(std::memory_order_acquire);
+        const bool uploadMode = publishedMode.load(std::memory_order_acquire) == static_cast<std::int32_t>(PresentationMode::Upload);
+        const auto entryCurrent = [=](const RingEntry& entry) {
+            return entry.generation == generation && entry.formatGeneration == currentFormatGeneration
+                && (entry.kind != FrameKind::Cpu || !uploadMode || entry.uploadGeneration == currentUploadGeneration);
+        };
         const bool postSeek = postSeekFirstFrame.load(std::memory_order_acquire);
         RingEntry candidate{};
         bool hasCandidate = false;
@@ -716,7 +808,7 @@ struct VideoPlayerCore::Impl {
                 if (!ring.peek(front)) {
                     break;
                 }
-                if (front.generation != generation) {
+                if (!entryCurrent(front)) {
                     ring.pop(front);
                     releaseEntry(front);
                     continue;
@@ -732,7 +824,7 @@ struct VideoPlayerCore::Impl {
                 if (!ring.peek(front)) {
                     break;
                 }
-                if (front.generation != generation) {
+                if (!entryCurrent(front)) {
                     ring.pop(front);
                     releaseEntry(front);
                     continue;
@@ -750,7 +842,7 @@ struct VideoPlayerCore::Impl {
             }
             if (!hasCandidate && !everPresented) {
                 RingEntry front;
-                if (ring.peek(front) && front.generation == generation) {
+                if (ring.peek(front) && entryCurrent(front)) {
                     ring.pop(front);
                     candidate = front;
                     hasCandidate = true;
@@ -765,45 +857,16 @@ struct VideoPlayerCore::Impl {
 
         const bool gpuPath = publishedPresentMode.load(std::memory_order_acquire)
             == static_cast<std::int32_t>(IVideoPresentMode::SurfaceGPU);
+        if (gpuPath && gpuBinding > 0 && gpuBackend != nullptr && !gpuBackend->isOutputValid(gpuBinding)) {
+            gpuNeedsRebind = true;
+            retainedNeedsPresent = retainedValid;
+        }
 
         if (hasCandidate) {
             if (candidate.kind == FrameKind::Gpu) {
                 bool presented = false;
                 if (gpuPath && gpuBinding > 0 && gpuBackend != nullptr && gpuBackend->isOutputValid(gpuBinding)) {
-                    const std::uint64_t dims = packedOutputDims.load(std::memory_order_acquire);
-                    ivideo::PresentRect rect{};
-                    rect.width = static_cast<std::int32_t>(unpackWidth(dims));
-                    rect.height = static_cast<std::int32_t>(unpackHeight(dims));
-                    if (rect.width > 0 && rect.height > 0
-                        && gpuBackend->presentFrame(gpuBinding, candidate.frame, rect)) {
-                        if (presentLogCount < 5) {
-                            ++presentLogCount;
-                            ivideo::debug::write(
-                                "player \"%s\": presentFrame #%d binding=%d frame->format=%d data0=%p %dx%d -> %dx%d pts=%.3f ok",
-                                path.c_str(), presentLogCount, gpuBinding, candidate.frame != nullptr ? candidate.frame->format : -1,
-                                candidate.frame != nullptr ? candidate.frame->data[0] : nullptr,
-                                candidate.frame != nullptr ? candidate.frame->width : 0,
-                                candidate.frame != nullptr ? candidate.frame->height : 0, rect.width, rect.height,
-                                static_cast<double>(candidate.pts100ns) / 10'000'000.0);
-                        }
-                        presented = true;
-                        gpuPresentFailures = 0;
-                        gpuUnboundTicks = 0;
-                    } else {
-                        if (presentLogCount < 5) {
-                            ++presentLogCount;
-                            ivideo::debug::write(
-                                "player \"%s\": presentFrame #%d binding=%d frame->format=%d data0=%p -> FAILED (needsRebind)",
-                                path.c_str(), presentLogCount, gpuBinding,
-                                candidate.frame != nullptr ? candidate.frame->format : -1,
-                                candidate.frame != nullptr ? candidate.frame->data[0] : nullptr);
-                        }
-                        gpuNeedsRebind = true;
-                        ++gpuPresentFailures;
-                        if (gpuPresentFailures >= 3) {
-                            requestSoftwareFallbackLocked();
-                        }
-                    }
+                    presented = presentGpuFrameLocked(candidate.frame);
                 } else {
                     gpuNeedsRebind = true;
                     if (!gpuPath || gpuBinding <= 0) {
@@ -813,33 +876,25 @@ struct VideoPlayerCore::Impl {
                         }
                     }
                 }
+                // A successful frame must survive a later surface loss too.
+                clearRetainedFrameLocked();
+                if (retainedFrame != nullptr && av_frame_ref(retainedFrame, candidate.frame) >= 0) {
+                    retainedValid = true;
+                    retainedNeedsPresent = !presented;
+                    retainedPts100ns = candidate.pts100ns;
+                    retainedSerial = candidate.serial;
+                }
+                lastPresentResult = presented;
                 if (presented) {
                     presentedPts100ns = candidate.pts100ns;
                     presentedSerial = candidate.serial;
                     everPresented = true;
                     result.newFrame = true;
                     newSerial = candidate.serial;
-                    retainedValid = false;
-                    lastPresentResult = true;
-                } else {
-                    lastPresentResult = false;
-                    // Keep the newest undisplayable GPU frame so a later
-                    // ivideo_bind_surface can present it without waiting for
-                    // the clock to advance (paused player rebind contract).
-                    if (retainedFrame != nullptr) {
-                        av_frame_unref(retainedFrame);
-                        if (av_frame_ref(retainedFrame, candidate.frame) >= 0) {
-                            retainedValid = true;
-                            retainedPts100ns = candidate.pts100ns;
-                            retainedSerial = candidate.serial;
-                        } else {
-                            retainedValid = false;
-                        }
-                    }
                 }
                 releaseEntry(candidate);
             } else {
-                const std::uint32_t previousSlot = presentedSlot;
+                releasePresentedSlotLocked();
                 presentedSlot = candidate.slot;
                 presentedPts100ns = candidate.pts100ns;
                 presentedSerial = candidate.serial;
@@ -847,38 +902,37 @@ struct VideoPlayerCore::Impl {
                 result.newFrame = true;
                 newSerial = candidate.serial;
                 result.uploadSlot = static_cast<std::uint8_t>(candidate.slot);
-                if (previousSlot != kInvalidSlot) {
-                    releaseSlot(previousSlot);
+                // Legacy single-slot buffers must not pin the only writable
+                // slot forever. Track the release to avoid freeing it twice.
+                if (uploadMode) {
+                    std::lock_guard bindLock(bindMutex);
+                    if (uploadSlotCount == 1) {
+                        releaseSlot(candidate.slot);
+                        presentedSlotReleased = true;
+                    }
                 }
             }
         }
 
-        // A GPU output bound after its frames were dropped must present the
-        // retained frame immediately (no clock advance required).
-        if (!result.newFrame && gpuPath && retainedValid && retainedFrame != nullptr
+        // Re-present a retained frame once after a surface rebind, without
+        // requiring a new decoded frame or clock advance.
+        if (!hasCandidate && gpuPath && retainedValid && retainedNeedsPresent && retainedFrame != nullptr
             && gpuBinding > 0 && gpuBackend != nullptr && gpuBackend->isOutputValid(gpuBinding)) {
-            const std::uint64_t dims = packedOutputDims.load(std::memory_order_acquire);
-            ivideo::PresentRect rect{};
-            rect.width = static_cast<std::int32_t>(unpackWidth(dims));
-            rect.height = static_cast<std::int32_t>(unpackHeight(dims));
-            if (rect.width > 0 && rect.height > 0
-                && gpuBackend->presentFrame(gpuBinding, retainedFrame, rect)) {
+            lastPresentResult = presentGpuFrameLocked(retainedFrame);
+            if (lastPresentResult) {
                 presentedPts100ns = retainedPts100ns;
                 presentedSerial = retainedSerial;
                 everPresented = true;
                 result.newFrame = true;
                 newSerial = retainedSerial;
-                retainedValid = false;
-                gpuUnboundTicks = 0;
-                gpuNeedsRebind = false;
-            } else {
-                retainedValid = false;
-                gpuNeedsRebind = true;
-                ++gpuPresentFailures;
-                if (gpuPresentFailures >= 3) {
-                    requestSoftwareFallbackLocked();
-                }
+                retainedNeedsPresent = false;
             }
+        }
+
+        if (decoderEof.load(std::memory_order_acquire) && ring.size() == 0 && !postSeek
+            && state.load(std::memory_order_acquire) != State::Error) {
+            ended.store(true, std::memory_order_release);
+            setState(State::Ended);
         }
 
         // v2 GML never consumes compat-pool frames; suppress the new-frame
@@ -909,7 +963,7 @@ struct VideoPlayerCore::Impl {
         wakeWorker();
     }
 
-    void writeStatusLocked(const UpdateResult& result)
+    void writeStatusLocked(const UpdateResult&)
     {
         if (statusData == nullptr || statusBytes < sizeof(PlayerStatusBuffer)) {
             return;
@@ -984,7 +1038,7 @@ struct VideoPlayerCore::Impl {
 
     // Clock used by the legacy getter API: an external clock (set through
     // ivideo_update / ivideo_set_external_clock) wins over the internal one.
-    void legacyClock(std::int64_t& clock, bool& paused) const noexcept
+    void legacyClock(std::int64_t& clock, bool& paused) noexcept
     {
         if (externalMode) {
             clock = clock100ns.load(std::memory_order_acquire);
@@ -993,6 +1047,10 @@ struct VideoPlayerCore::Impl {
         }
         clock = internalClock100ns();
         paused = internalPaused;
+        if (!internalPaused) {
+            clock100ns.store(clock, std::memory_order_release);
+            wakeWorker();
+        }
     }
 
     // ---- worker --------------------------------------------------------
@@ -1066,13 +1124,18 @@ struct VideoPlayerCore::Impl {
 
     void resetWorkerGeneration()
     {
-        workerPipelineGeneration = pipelineGeneration.load(std::memory_order_acquire);
+        std::lock_guard lock(controlMutex);
+        if (!control.seekPending) {
+            workerPipelineGeneration = pipelineGeneration.load(std::memory_order_acquire);
+        }
     }
 
     void applyFormatReset()
     {
         publishFormat();
-        beginGenerationReset();
+        if (!beginGenerationReset()) {
+            return;
+        }
         setupMode();
         resetWorkerGeneration();
         expectedNextPts100ns = decoder ? decoder->lastFramePts100ns() : 0;
@@ -1080,14 +1143,20 @@ struct VideoPlayerCore::Impl {
 
     bool reopenSoftwareDecoder()
     {
+        const bool resumeAtEof = decoderEof.load(std::memory_order_acquire);
+        std::int64_t resumeClock = clock100ns.load(std::memory_order_acquire);
+        if (resumeAtEof && decoder) {
+            resumeClock = std::min(resumeClock, std::max<std::int64_t>(0, decoder->lastFramePts100ns()));
+            postSeekFirstFrame.store(true, std::memory_order_release);
+        }
         softwareMode = true;
+        if (!beginGenerationReset()) {
+            return false;
+        }
+        decoderEof.store(false, std::memory_order_release);
         if (decoder) {
             decoder->close();
             decoder.reset();
-        }
-        pipelineGeneration.fetch_add(1, std::memory_order_acq_rel);
-        if (!waitRingEmpty()) {
-            return false;
         }
         if (!openDecoder()) {
             return false;
@@ -1095,12 +1164,11 @@ struct VideoPlayerCore::Impl {
         publishFormat();
         setupMode();
         resetWorkerGeneration();
-        const std::int64_t clock = clock100ns.load(std::memory_order_acquire);
-        if (clock > 200'000) {
+        if (resumeClock > 200'000) {
             std::string seekError;
-            const double target = static_cast<double>(clock) / 10'000'000.0;
+            const double target = static_cast<double>(resumeClock) / 10'000'000.0;
             if (decoder->seek(target, seekError)) {
-                expectedNextPts100ns = clock;
+                expectedNextPts100ns = resumeClock;
             }
         }
         setState(pausedAtomic.load(std::memory_order_acquire) ? State::Paused : State::Playing);
@@ -1110,26 +1178,35 @@ struct VideoPlayerCore::Impl {
 
     bool handleControl()
     {
-        const std::uint32_t generation = controlGeneration.load(std::memory_order_acquire);
-        if (generation == workerControlGeneration) {
-            return false;
-        }
         ControlState snapshot;
         {
             std::lock_guard lock(controlMutex);
+            const std::uint32_t generation = controlGeneration.load(std::memory_order_acquire);
+            if (generation == workerControlGeneration) {
+                return false;
+            }
             snapshot = control;
             control.seekPending = false;
             control.reconfigurePending = false;
+            workerControlGeneration = generation;
         }
-        workerControlGeneration = generation;
+        decoderEof.store(false, std::memory_order_release);
         if (snapshot.reconfigurePending) {
-            outputLimit = snapshot.pendingLimit;
             std::string reconfigureError;
             if (!decoder->reconfigureOutput(snapshot.pendingLimit, reconfigureError)) {
                 setError(reconfigureError.empty() ? "Output reconfiguration failed" : std::move(reconfigureError));
                 return true;
             }
-            applyFormatReset();
+            decoder->clearFormatChanged();
+            if (snapshot.seekPending) {
+                publishFormat();
+                if (!waitRingEmpty()) {
+                    return true;
+                }
+                setupMode();
+            } else {
+                applyFormatReset();
+            }
             setState(pausedAtomic.load(std::memory_order_acquire) ? State::Paused : State::Playing);
         }
         if (snapshot.seekPending) {
@@ -1140,7 +1217,8 @@ struct VideoPlayerCore::Impl {
             }
             ended.store(false, std::memory_order_release);
             expectedNextPts100ns = static_cast<std::int64_t>(snapshot.seekTarget * 10'000'000.0);
-            resetWorkerGeneration();
+            waitRingEmpty();
+            workerPipelineGeneration = snapshot.seekPipelineGeneration;
             setState(pausedAtomic.load(std::memory_order_acquire) ? State::Paused : State::Playing);
         }
         return true;
@@ -1174,6 +1252,7 @@ struct VideoPlayerCore::Impl {
             }
             RingEntry entry;
             entry.generation = generation;
+            entry.formatGeneration = formatGeneration.load(std::memory_order_acquire);
             entry.serial = static_cast<std::uint32_t>(nextSerial());
             entry.slot = slot;
             entry.kind = FrameKind::Gpu;
@@ -1193,17 +1272,18 @@ struct VideoPlayerCore::Impl {
             return false;
         }
         std::uint8_t* destination = nullptr;
+        std::unique_lock<std::mutex> uploadWriteLock(bindMutex, std::defer_lock);
+        std::shared_ptr<std::uint8_t[]> pool;
         if (mode == PresentationMode::Upload) {
-            std::lock_guard lock(bindMutex);
+            uploadWriteLock.lock();
             const std::int32_t frameBytes = publishedFrameBytes.load(std::memory_order_acquire);
-            if (uploadData == nullptr || frameBytes <= 0 || uploadBoundFrameBytes != frameBytes
+            if (uploadGeneration != workerBindGeneration || uploadData == nullptr || frameBytes <= 0 || uploadBoundFrameBytes != frameBytes
                 || slot >= static_cast<std::uint32_t>(uploadSlotCount)) {
                 releaseSlot(slot);
                 return false;
             }
             destination = uploadData + static_cast<std::size_t>(slot) * static_cast<std::size_t>(frameBytes);
         } else {
-            std::shared_ptr<std::uint8_t[]> pool;
             std::uint32_t poolFrameBytes = 0;
             {
                 std::lock_guard lock(bindMutex);
@@ -1227,6 +1307,8 @@ struct VideoPlayerCore::Impl {
         }
         RingEntry entry;
         entry.generation = generation;
+        entry.formatGeneration = formatGeneration.load(std::memory_order_acquire);
+        entry.uploadGeneration = workerBindGeneration;
         entry.serial = static_cast<std::uint32_t>(nextSerial());
         entry.slot = slot;
         entry.kind = FrameKind::Cpu;
@@ -1242,14 +1324,31 @@ struct VideoPlayerCore::Impl {
 
     void onEndOfStream()
     {
-        ended.store(true, std::memory_order_release);
-        setState(State::Ended);
-        // The worker idles until a control request (seek/reconfigure) arrives.
+        {
+            std::lock_guard lock(presentMutex);
+            if (workerPipelineGeneration == pipelineGeneration.load(std::memory_order_acquire)) {
+                decoderEof.store(true, std::memory_order_release);
+            }
+        }
+        // EOF stops decoding, but presentation drains on the main thread and
+        // maintenance must still service late fallback and buffer replacement.
         while (!stopForClose.load(std::memory_order_relaxed)) {
+            if (softwareFallbackRequested.exchange(false, std::memory_order_acq_rel)) {
+                reopenSoftwareDecoder();
+                return;
+            }
             if (handleControl()) {
                 return;
             }
-            waitForProgress();
+            syncCpuBinding();
+            if (rewindRequested) {
+                return;
+            }
+            if (mode == PresentationMode::Waiting) {
+                processWaitingMode();
+            } else {
+                waitForProgress();
+            }
         }
     }
 
@@ -1309,6 +1408,9 @@ struct VideoPlayerCore::Impl {
                 const FFmpegDecoder::ReadStatus status = decoder->readFrame(frame, readError);
                 if (status == FFmpegDecoder::ReadStatus::EndOfStream) {
                     onEndOfStream();
+                    if (state.load(std::memory_order_acquire) == State::Error) {
+                        return;
+                    }
                     continue;
                 }
                 if (status == FFmpegDecoder::ReadStatus::Error) {
@@ -1330,7 +1432,14 @@ struct VideoPlayerCore::Impl {
                     applyFormatReset();
                     continue;
                 }
-                if (mode == PresentationMode::Gpu && decoder->backend() != IVideoDecodeBackend::D3D11VA) {
+                // Windows GPU presentation requires hardware-decoded frames; if the
+                // decoder silently fell back to software while the player is in GPU
+                // mode, switch to the CPU path. Android's GLES backend instead
+                // uploads ordinary software-decoded YUV frames, so software decode is
+                // the expected backend there (hwPixelFormat()==0).
+                const bool gpuExpectsHardwareFrames = gpuBackend != nullptr && gpuBackend->hwPixelFormat() > 0;
+                if (mode == PresentationMode::Gpu && gpuExpectsHardwareFrames
+                    && decoder->backend() != IVideoDecodeBackend::D3D11VA) {
                     deviceResetFromHardware();
                     continue;
                 }
@@ -1380,11 +1489,19 @@ struct VideoPlayerCore::Impl {
         if (!decoder) {
             return;
         }
-        const std::int64_t clock = clock100ns.load(std::memory_order_acquire);
+        std::int64_t clock = clock100ns.load(std::memory_order_acquire);
+        if (decoderEof.load(std::memory_order_acquire)) {
+            // At/past duration the clock may be beyond the final frame. Replay
+            // that frame into the replacement buffer instead of seeking to EOF.
+            clock = std::min(clock, std::max<std::int64_t>(0, decoder->lastFramePts100ns()));
+            postSeekFirstFrame.store(true, std::memory_order_release);
+        }
         const double target = std::max(0.0, static_cast<double>(clock) / 10'000'000.0 - frameDurationSeconds() * 0.5);
         std::string seekError;
         if (decoder->seek(target, seekError)) {
             expectedNextPts100ns = static_cast<std::int64_t>(target * 10'000'000.0);
+            decoderEof.store(false, std::memory_order_release);
+            ended.store(false, std::memory_order_release);
             resetWorkerGeneration();
         }
     }
@@ -1425,10 +1542,7 @@ struct VideoPlayerCore::Impl {
                 ++drained;
             }
             releasePresentedSlotLocked();
-            if (retainedFrame != nullptr) {
-                av_frame_unref(retainedFrame);
-            }
-            retainedValid = false;
+            clearRetainedFrameLocked();
             if (gpuBinding > 0 && gpuBackend != nullptr) {
                 ivideo::debug::write("player \"%s\": close releasing gpu binding=%d", path.c_str(), gpuBinding);
                 gpuBackend->releaseOutput(gpuBinding);
@@ -1513,8 +1627,8 @@ bool VideoPlayerCore::pause()
     if (currentState == State::Closed || currentState == State::Error) {
         return false;
     }
-    impl_->internalPaused = true;
     impl_->internalBase100ns = impl_->internalClock100ns();
+    impl_->internalPaused = true;
     impl_->clock100ns.store(impl_->internalBase100ns, std::memory_order_release);
     impl_->pausedAtomic.store(true, std::memory_order_release);
     if (currentState != State::Opening && currentState != State::Ended && currentState != State::Seeking) {
@@ -1611,9 +1725,8 @@ bool VideoPlayerCore::setOutputLimit(OutputLimit outputLimit)
         }
         impl_->control.pendingLimit = outputLimit;
         impl_->control.reconfigurePending = true;
+        impl_->controlGeneration.fetch_add(1, std::memory_order_release);
     }
-    impl_->outputLimit = outputLimit;
-    impl_->controlGeneration.fetch_add(1, std::memory_order_acq_rel);
     impl_->setState(State::Seeking);
     impl_->wakeWorker();
     return true;
@@ -1689,33 +1802,35 @@ VideoPlayerCore::UpdateResult VideoPlayerCore::update(double seconds, bool pause
 
 std::int32_t VideoPlayerCore::bindUploadBuffer(void* data, std::size_t bytes)
 {
-    if (data == nullptr) {
-        return 0;
-    }
-    std::lock_guard lock(impl_->presentMutex);
+    std::unique_lock lock(impl_->presentMutex);
     const std::int32_t frameBytes = impl_->publishedFrameBytes.load(std::memory_order_acquire);
-    if (frameBytes <= 0) {
-        return 0;
-    }
-    const auto slotCount = static_cast<std::int32_t>(std::min<std::size_t>(
-        static_cast<std::size_t>(kMaximumUploadSlots), bytes / static_cast<std::size_t>(frameBytes)));
-    if (slotCount <= 0) {
+    const auto slotCount = data != nullptr && frameBytes > 0
+        ? static_cast<std::int32_t>(std::min<std::size_t>(
+            static_cast<std::size_t>(kMaximumUploadSlots), bytes / static_cast<std::size_t>(frameBytes)))
+        : 0;
+    if (data != nullptr && slotCount <= 0) {
         return 0;
     }
     {
+        // The worker keeps this lock until its write and publication complete.
+        // Once acquired, no write can still reference the old GML allocation.
         std::lock_guard bindLock(impl_->bindMutex);
         impl_->uploadData = static_cast<std::uint8_t*>(data);
-        impl_->uploadBytes = bytes;
+        impl_->uploadBytes = data != nullptr ? bytes : 0;
         impl_->uploadSlotCount = slotCount;
-        impl_->uploadBoundFrameBytes = frameBytes;
+        impl_->uploadBoundFrameBytes = data != nullptr ? frameBytes : 0;
         ++impl_->uploadGeneration;
         impl_->uploadGenerationAtomic.store(impl_->uploadGeneration, std::memory_order_release);
+        if (impl_->publishedMode.load(std::memory_order_acquire) == static_cast<std::int32_t>(PresentationMode::Upload)) {
+            // Producer publication is fenced by bindMutex, and presentation is
+            // excluded by presentMutex: retire every old upload entry now.
+            impl_->resetPresentationLocked();
+        }
     }
     impl_->wakeWorker();
-    // Initial v2 CPU binding: the worker is parked waiting for this buffer. Give
-    // it a short bounded window to enter upload mode and produce the first frame
-    // so the very next ivideo_update() already reports serial>0 + a valid slot.
-    if (impl_->publishedMode.load(std::memory_order_acquire) == static_cast<std::int32_t>(PresentationMode::Waiting)) {
+    const bool waiting = impl_->publishedMode.load(std::memory_order_acquire) == static_cast<std::int32_t>(PresentationMode::Waiting);
+    lock.unlock();
+    if (data != nullptr && waiting) {
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(150);
         while (std::chrono::steady_clock::now() < deadline) {
             if (impl_->publishedMode.load(std::memory_order_acquire) == static_cast<std::int32_t>(PresentationMode::Upload)
@@ -1735,7 +1850,18 @@ std::int32_t VideoPlayerCore::bindSurface()
     if (currentState == State::Closed || currentState == State::Error) {
         return -1;
     }
-    if (impl_->gpuBackend == nullptr || !impl_->gpuBackend->available()) {
+    if (impl_->gpuBackend == nullptr) {
+        return 0;
+    }
+    if (!impl_->gpuBackend->available()) {
+        // The GLES backend disables itself after the mobile EGL context could not
+        // be rebuilt (or debug.ivideo.gles=0). Request the CPU fallback so a
+        // player that is still published as SurfaceGPU does not get stuck
+        // retrying bind_surface() forever.
+        if (impl_->publishedPresentMode.load(std::memory_order_acquire)
+            == static_cast<std::int32_t>(IVideoPresentMode::SurfaceGPU)) {
+            impl_->requestSoftwareFallbackLocked();
+        }
         return 0;
     }
     const std::uint64_t dims = impl_->packedOutputDims.load(std::memory_order_acquire);
@@ -1758,8 +1884,7 @@ std::int32_t VideoPlayerCore::bindSurface()
     }
     impl_->gpuBinding = binding;
     impl_->gpuNeedsRebind = false;
-    impl_->gpuPresentFailures = 0;
-    impl_->gpuUnboundTicks = 0;
+    impl_->retainedNeedsPresent = impl_->retainedValid;
     impl_->wakeWorker();
     return 1;
 }

@@ -118,17 +118,21 @@ struct FrameColorSpace {
     bool matrix709 = true;
 };
 
+bool isHdrFrame(const AVFrame* frame) noexcept
+{
+    return frame->color_trc == AVCOL_TRC_SMPTE2084 || frame->color_trc == AVCOL_TRC_ARIB_STD_B67
+        || frame->color_trc == AVCOL_TRC_SMPTE428 || frame->color_trc == AVCOL_TRC_BT2020_10
+        || frame->color_trc == AVCOL_TRC_BT2020_12 || frame->color_primaries == AVCOL_PRI_BT2020
+        || frame->colorspace == AVCOL_SPC_BT2020_NCL || frame->colorspace == AVCOL_SPC_BT2020_CL;
+}
+
 // H.273 (AVFrame) -> DXGI_COLOR_SPACE_TYPE. Returns false for colour spaces the
 // v1 GPU path does not support (BT.2020 primaries, HDR transfers): those sources
 // use the CPU fallback instead of being presented with wrong colours.
 bool mapFrameColorSpace(const AVFrame* frame, FrameColorSpace& out)
 {
-    if (!frame) {
-        return false;
-    }
-    if (frame->color_trc == AVCOL_TRC_SMPTE2084 || frame->color_trc == AVCOL_TRC_ARIB_STD_B67
-        || frame->color_trc == AVCOL_TRC_SMPTE428) {
-        return false; // HDR transfer -> CPU fallback in v1
+    if (!frame || isHdrFrame(frame)) {
+        return false; // HDR / BT.2020 -> CPU fallback
     }
     const bool highDefinition = frame->height > 576;
     AVColorSpace matrix = frame->colorspace;
@@ -160,11 +164,15 @@ public:
     bool initialize(void* device, void* context, void* swapchain) override;
     void shutdown() override;
 
-    bool available() const noexcept override { return available_.load(std::memory_order_acquire); }
+    bool available() const noexcept override
+    {
+        return initialized_.load(std::memory_order_acquire) && available_.load(std::memory_order_acquire)
+            && !deviceRemoved_.load(std::memory_order_acquire);
+    }
 
     AVBufferRef* hwDeviceContext() const noexcept override
     {
-        if (!available_.load(std::memory_order_acquire)) {
+        if (!available()) {
             return nullptr;
         }
         return hwDeviceContext_.load(std::memory_order_acquire);
@@ -178,6 +186,7 @@ public:
     std::int32_t bindCurrentTargetOutput(std::int32_t width, std::int32_t height) override;
     void releaseOutput(std::int32_t binding) noexcept override;
     bool presentFrame(std::int32_t binding, const AVFrame* frame, const PresentRect& dest) override;
+    PresentStatus presentFrameEx(std::int32_t binding, const AVFrame* frame, const PresentRect& dest) override;
     bool isOutputValid(std::int32_t binding) const noexcept override;
 
 private:
@@ -202,6 +211,22 @@ private:
         bool customDestRect = false;
     };
 
+    bool succeededD3dCall(HRESULT result) const noexcept
+    {
+        if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET) {
+            deviceRemoved_.store(true, std::memory_order_release);
+        }
+        return SUCCEEDED(result);
+    }
+
+    PresentStatus presentationFailure() const noexcept
+    {
+        if (device_ && FAILED(device_->GetDeviceRemovedReason())) {
+            deviceRemoved_.store(true, std::memory_order_release);
+        }
+        return deviceRemoved_.load(std::memory_order_acquire) ? PresentStatus::DeviceLost : PresentStatus::NeedRebind;
+    }
+
     bool ensureProcessor(Binding& binding, int sourceWidth, int sourceHeight);
     void applyColorSpace(Binding& binding, const FrameColorSpace& colorSpace);
     void applyDestRect(Binding& binding, const PresentRect& dest);
@@ -220,7 +245,7 @@ private:
 
     std::atomic<bool> initialized_{false};
     std::atomic<bool> available_{false};
-    mutable std::atomic<bool> deviceLost_{false};
+    mutable std::atomic<bool> deviceRemoved_{false};
     std::atomic<AVBufferRef*> hwDeviceContext_{nullptr};
 
     ComPtr<ID3D11Device> device_;
@@ -305,37 +330,41 @@ bool D3d11GpuBackend::initialize(void* device, void* context, void* swapchain)
         initialized_.store(false, std::memory_order_release);
         return false;
     }
-    deviceLost_.store(false, std::memory_order_release);
+    deviceRemoved_.store(false, std::memory_order_release);
 
     auto* unknownDevice = reinterpret_cast<IUnknown*>(device);
     auto* unknownContext = reinterpret_cast<IUnknown*>(context);
     HRESULT result = unknownDevice->QueryInterface(__uuidof(ID3D11Device), reinterpret_cast<void**>(device_.put()));
     logMessage("initialize: QI ID3D11Device hr=0x%08lX", static_cast<unsigned long>(result));
-    if (FAILED(result)) {
+    if (!succeededD3dCall(result)) {
         initialized_.store(false, std::memory_order_release);
         return false;
     }
     result = unknownContext->QueryInterface(__uuidof(ID3D11DeviceContext), reinterpret_cast<void**>(context_.put()));
     logMessage("initialize: QI ID3D11DeviceContext hr=0x%08lX", static_cast<unsigned long>(result));
-    if (FAILED(result)) {
+    if (!succeededD3dCall(result)) {
         initialized_.store(false, std::memory_order_release);
         return false;
     }
     result = device_->QueryInterface(__uuidof(ID3D11VideoDevice), reinterpret_cast<void**>(videoDevice_.put()));
     logMessage("initialize: QI ID3D11VideoDevice hr=0x%08lX", static_cast<unsigned long>(result));
-    if (FAILED(result)) {
+    if (!succeededD3dCall(result)) {
         initialized_.store(false, std::memory_order_release);
         return false;
     }
     result = context_->QueryInterface(__uuidof(ID3D11VideoContext), reinterpret_cast<void**>(videoContext_.put()));
     logMessage("initialize: QI ID3D11VideoContext hr=0x%08lX", static_cast<unsigned long>(result));
-    if (FAILED(result)) {
+    if (!succeededD3dCall(result)) {
         initialized_.store(false, std::memory_order_release);
         return false;
     }
     // Optional (Windows 8.1+): only this interface can select exact BT.709/601
     // matrix coefficients. Windows 8.0-era drivers fall back to best effort.
     result = videoContext_->QueryInterface(__uuidof(ID3D11VideoContext1), reinterpret_cast<void**>(videoContext1_.put()));
+    if (!succeededD3dCall(result) && deviceRemoved_.load(std::memory_order_acquire)) {
+        initialized_.store(false, std::memory_order_release);
+        return false;
+    }
     logMessage("initialize: QI ID3D11VideoContext1 hr=0x%08lX (%s)",
         static_cast<unsigned long>(result), videoContext1_ ? "available" : "missing, legacy colour fallback");
 
@@ -358,7 +387,7 @@ bool D3d11GpuBackend::initialize(void* device, void* context, void* swapchain)
         }
     }
     result = device_->QueryInterface(__uuidof(ID3D10Multithread), reinterpret_cast<void**>(multithread_.put()));
-    if (FAILED(result) || !multithread_) {
+    if (!succeededD3dCall(result) || !multithread_) {
         logMessage("initialize: QI ID3D10Multithread hr=0x%08lX -> FAILED", static_cast<unsigned long>(result));
         initialized_.store(false, std::memory_order_release);
         return false;
@@ -424,7 +453,7 @@ void D3d11GpuBackend::shutdown()
         bindingCount = bindings_.size();
     }
     logMessage("shutdown: enter (available=%d bindings=%zu deviceLost=%d)",
-        available() ? 1 : 0, bindingCount, deviceLost_.load() ? 1 : 0);
+        available() ? 1 : 0, bindingCount, deviceRemoved_.load() ? 1 : 0);
 
     available_.store(false, std::memory_order_release);
 
@@ -458,7 +487,7 @@ void D3d11GpuBackend::shutdown()
     videoDevice_.reset();
     context_.reset();
     device_.reset();
-    deviceLost_.store(false, std::memory_order_release);
+    deviceRemoved_.store(false, std::memory_order_release);
     // Allow a later session (ivideo_init after ivideo_shutdown) to initialise
     // again on this process-wide backend object.
     initialized_.store(false, std::memory_order_release);
@@ -473,7 +502,7 @@ std::int32_t D3d11GpuBackend::bindCurrentTargetOutput(std::int32_t width, std::i
             available() ? 1 : 0, device_ ? 1 : 0, context_ ? 1 : 0, width, height);
         return 0;
     }
-    if (deviceLost_.load(std::memory_order_acquire)) {
+    if (deviceRemoved_.load(std::memory_order_acquire)) {
         logMessage("bind: rejected, device removed");
         return 0;
     }
@@ -497,7 +526,7 @@ std::int32_t D3d11GpuBackend::bindCurrentTargetOutput(std::int32_t width, std::i
         return 0;
     }
     ComPtr<ID3D11Texture2D> texture;
-    if (FAILED(resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(texture.put())))) {
+    if (!succeededD3dCall(resource->QueryInterface(__uuidof(ID3D11Texture2D), reinterpret_cast<void**>(texture.put())))) {
         logMessage("bind: current render target is not a Texture2D");
         return 0;
     }
@@ -581,17 +610,17 @@ bool D3d11GpuBackend::ensureProcessor(Binding& binding, int sourceWidth, int sou
     contentDescription.OutputHeight = static_cast<UINT>(binding.height);
     contentDescription.Usage = D3D11_VIDEO_USAGE_PLAYBACK_NORMAL;
 
-    if (FAILED(videoDevice_->CreateVideoProcessorEnumerator(
+    if (!succeededD3dCall(videoDevice_->CreateVideoProcessorEnumerator(
             &contentDescription, binding.enumerator.put()))) {
         logMessage("processor: CreateVideoProcessorEnumerator FAILED");
         return false;
     }
     D3D11_VIDEO_PROCESSOR_CAPS caps{};
-    if (FAILED(binding.enumerator->GetVideoProcessorCaps(&caps)) || caps.RateConversionCapsCount == 0) {
+    if (!succeededD3dCall(binding.enumerator->GetVideoProcessorCaps(&caps)) || caps.RateConversionCapsCount == 0) {
         logMessage("processor: GetVideoProcessorCaps FAILED (rateConversionCaps=%u)", caps.RateConversionCapsCount);
         return false;
     }
-    if (FAILED(videoDevice_->CreateVideoProcessor(binding.enumerator.get(), 0, binding.processor.put()))) {
+    if (!succeededD3dCall(videoDevice_->CreateVideoProcessor(binding.enumerator.get(), 0, binding.processor.put()))) {
         logMessage("processor: CreateVideoProcessor FAILED");
         return false;
     }
@@ -604,7 +633,7 @@ bool D3d11GpuBackend::ensureProcessor(Binding& binding, int sourceWidth, int sou
     D3D11_VIDEO_PROCESSOR_OUTPUT_VIEW_DESC outputViewDescription{};
     outputViewDescription.ViewDimension = D3D11_VPOV_DIMENSION_TEXTURE2D;
     outputViewDescription.Texture2D.MipSlice = 0;
-    if (FAILED(videoDevice_->CreateVideoProcessorOutputView(
+    if (!succeededD3dCall(videoDevice_->CreateVideoProcessorOutputView(
             binding.texture.get(), binding.enumerator.get(), &outputViewDescription, binding.outputView.put()))) {
         logMessage("processor: CreateVideoProcessorOutputView FAILED (surface format=%u)",
             static_cast<unsigned int>(binding.format));
@@ -702,7 +731,7 @@ ID3D11VideoProcessorInputView* D3d11GpuBackend::inputView(
     inputViewDescription.Texture2D.MipSlice = 0;
     inputViewDescription.Texture2D.ArraySlice = static_cast<UINT>(slice);
     ComPtr<ID3D11VideoProcessorInputView> view;
-    if (FAILED(videoDevice_->CreateVideoProcessorInputView(
+    if (!succeededD3dCall(videoDevice_->CreateVideoProcessorInputView(
             texture, binding.enumerator.get(), &inputViewDescription, view.put()))) {
         return nullptr;
     }
@@ -719,48 +748,59 @@ ID3D11VideoProcessorInputView* D3d11GpuBackend::inputView(
 
 bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, const PresentRect& dest)
 {
+    return presentFrameEx(binding, frame, dest) == PresentStatus::Ok;
+}
+
+PresentStatus D3d11GpuBackend::presentFrameEx(std::int32_t binding, const AVFrame* frame, const PresentRect& dest)
+{
     ++presentCount_;
-    if (deviceLost_.load(std::memory_order_acquire)) {
+    if (deviceRemoved_.load(std::memory_order_acquire)) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, device removed");
         }
-        return false;
+        return PresentStatus::DeviceLost;
     }
-    if (!available() || !frame || !context_ || !videoContext_ || !videoDevice_) {
+    if (frame == nullptr) {
+        return PresentStatus::UnsupportedFrame;
+    }
+    if (!available() || !context_ || !videoContext_ || !videoDevice_) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed (available=%d frame=%p context=%d videoContext=%d videoDevice=%d)",
                 available() ? 1 : 0, frame, context_ ? 1 : 0, videoContext_ ? 1 : 0, videoDevice_ ? 1 : 0);
         }
-        return false;
+        return presentationFailure();
+    }
+    if (presentationFailure() == PresentStatus::DeviceLost) {
+        return PresentStatus::DeviceLost;
     }
     if (frame->format != static_cast<int>(AV_PIX_FMT_D3D11) || !frame->data[0]) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, frame is not a D3D11 hardware frame (format=%d)",
                 static_cast<int>(frame->format));
         }
-        return false;
+        return PresentStatus::UnsupportedFrame;
     }
-    if (frame->width <= 0 || frame->height <= 0) {
+    if (frame->width <= 0 || frame->height <= 0
+        || frame->width > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION
+        || frame->height > D3D11_REQ_TEXTURE2D_U_OR_V_DIMENSION) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, bad frame dimensions %dx%d", frame->width, frame->height);
         }
-        return false;
+        return PresentStatus::UnsupportedFrame;
     }
 
-    // v1 GPU path supports NV12 8-bit SDR only. P010/10-bit (and any other hw
-    // surface format) returns false: the player reports a dropped frame and
-    // falls back to the CPU path (documented limitation).
+    // Only NV12 8-bit SDR hardware frames can use this video processor path.
     AVPixelFormat surfaceFormat = AV_PIX_FMT_NONE;
     if (frame->hw_frames_ctx) {
         const auto* frames = reinterpret_cast<const AVHWFramesContext*>(frame->hw_frames_ctx->data);
         surfaceFormat = frames->sw_format;
     }
-    if (surfaceFormat != AV_PIX_FMT_NV12) {
+    if (surfaceFormat != AV_PIX_FMT_NONE && surfaceFormat != AV_PIX_FMT_NV12) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, unsupported hw surface format %d (only NV12 supported, 10-bit -> CPU fallback)",
                 static_cast<int>(surfaceFormat));
         }
-        return false;
+        return PresentStatus::UnsupportedFrame;
     }
 
     FrameColorSpace colorSpace;
@@ -769,7 +809,7 @@ bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, c
             logMessage("present: failed, unsupported colour space (HDR/BT.2020) -> CPU fallback; trc=%d matrix=%d",
                 static_cast<int>(frame->color_trc), static_cast<int>(frame->colorspace));
         }
-        return false; // HDR / BT.2020 -> CPU fallback (v1)
+        return PresentStatus::UnsupportedFrame; // HDR / BT.2020 -> CPU fallback (v1)
     }
 
     auto* texture = reinterpret_cast<ID3D11Texture2D*>(frame->data[0]);
@@ -780,7 +820,18 @@ bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, c
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, hw surface format %u is not NV12", static_cast<unsigned int>(textureDescription.Format));
         }
-        return false;
+        return PresentStatus::UnsupportedFrame;
+    }
+
+    if (static_cast<UINT>(frame->width) > textureDescription.Width
+        || static_cast<UINT>(frame->height) > textureDescription.Height
+        || slice < 0 || static_cast<std::uint64_t>(slice) >= textureDescription.ArraySize) {
+        return PresentStatus::UnsupportedFrame;
+    }
+    ComPtr<ID3D11Device> inputDevice;
+    texture->GetDevice(inputDevice.put());
+    if (inputDevice.get() != device_.get()) {
+        return PresentStatus::UnsupportedFrame;
     }
 
     std::lock_guard<std::mutex> lock(mutex_);
@@ -789,20 +840,27 @@ bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, c
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, unknown binding=%d", binding);
         }
-        return false;
+        return presentationFailure();
     }
     Binding& target = found->second;
     if (!target.texture) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, binding=%d has no surface texture", binding);
         }
-        return false;
+        return presentationFailure();
+    }
+    D3D11_TEXTURE2D_DESC outputDescription{};
+    target.texture->GetDesc(&outputDescription);
+    if (outputDescription.Width != static_cast<UINT>(target.width)
+        || outputDescription.Height != static_cast<UINT>(target.height)
+        || outputDescription.Format != target.format) {
+        return PresentStatus::NeedRebind;
     }
     if (!ensureProcessor(target, frame->width, frame->height)) {
         if (failureLogCount_++ < 8) {
             logMessage("present: failed, ensureProcessor binding=%d src=%dx%d", binding, frame->width, frame->height);
         }
-        return false;
+        return presentationFailure();
     }
     applyColorSpace(target, colorSpace);
     applyDestRect(target, dest);
@@ -813,7 +871,7 @@ bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, c
             logMessage("present: failed, input view creation binding=%d texture=%p slice=%ld",
                 binding, texture, static_cast<long>(slice));
         }
-        return false;
+        return presentationFailure();
     }
 
     D3D11_VIDEO_PROCESSOR_STREAM stream{};
@@ -825,14 +883,15 @@ bool D3d11GpuBackend::presentFrame(std::int32_t binding, const AVFrame* frame, c
     stream.pInputSurface = view;
     const HRESULT result = videoContext_->VideoProcessorBlt(
         target.processor.get(), target.outputView.get(), 0, 1, &stream);
-    if (presentCount_ <= 8 || FAILED(result)) {
+    const bool presented = succeededD3dCall(result);
+    if (presentCount_ <= 8 || !presented) {
         logMessage("present: binding=%d frame=%dx%d surface=%ux%u array=%u slice=%ld dest=%d,%d,%d,%d blitHr=0x%08lX",
             binding, frame->width, frame->height,
             textureDescription.Width, textureDescription.Height, textureDescription.ArraySize,
             static_cast<long>(slice), dest.x, dest.y, dest.width, dest.height,
             static_cast<unsigned long>(result));
     }
-    return SUCCEEDED(result);
+    return presented ? PresentStatus::Ok : presentationFailure();
 }
 
 bool D3d11GpuBackend::isOutputValid(std::int32_t binding) const noexcept
@@ -843,14 +902,14 @@ bool D3d11GpuBackend::isOutputValid(std::int32_t binding) const noexcept
     // Query the removed reason once; cache it so a lost device does not cost a
     // driver call every presented frame. A released video-processor output view
     // is safe even after device removal (COM release, no device call).
-    if (!deviceLost_.load(std::memory_order_acquire)) {
+    if (!deviceRemoved_.load(std::memory_order_acquire)) {
         if (device_->GetDeviceRemovedReason() != S_OK) {
-            deviceLost_.store(true, std::memory_order_release);
+            deviceRemoved_.store(true, std::memory_order_release);
             logMessage("isOutputValid: D3D11 device removed (binding=%d), GPU path will fall back", binding);
             return false;
         }
     }
-    if (deviceLost_.load(std::memory_order_acquire)) {
+    if (deviceRemoved_.load(std::memory_order_acquire)) {
         return false;
     }
     std::lock_guard<std::mutex> lock(mutex_);

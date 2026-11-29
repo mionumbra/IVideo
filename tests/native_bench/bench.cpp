@@ -262,6 +262,9 @@ bool waitForReady(VideoPlayerCore& player, double timeoutSeconds, double& firstF
 
 bool runPlayerBench(const std::string& path, double playbackSeconds, PlayerBench& bench, std::string& error)
 {
+    // Bound storage must outlive the player, including every early return.
+    PlayerStatusBuffer status{};
+    std::vector<std::uint8_t> upload;
     const auto openStart = SteadyClock::now();
     auto player = std::make_unique<VideoPlayerCore>(path, OutputLimit{});
     double firstFrameMs = 0.0;
@@ -278,8 +281,7 @@ bool runPlayerBench(const std::string& path, double playbackSeconds, PlayerBench
         error = "player reported no frame bytes";
         return false;
     }
-    std::vector<std::uint8_t> upload(static_cast<std::size_t>(bench.frameBytes) * 3);
-    PlayerStatusBuffer status{};
+    upload.resize(static_cast<std::size_t>(bench.frameBytes) * 3);
     player->bindStatusBuffer(&status, sizeof(status));
     const auto slots = player->bindUploadBuffer(upload.data(), upload.size());
     if (slots <= 0) {

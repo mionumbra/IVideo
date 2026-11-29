@@ -5,9 +5,10 @@
 // Null GPU backend: used on every target that has no GPU presentation backend
 // compiled in, and as the always-available fallback for non-Windows builds. On
 // Windows the D3D11 backend in IVideo_d3d11.cpp owns
-// ivideo::createVideoGpuBackend(), so this file intentionally defines nothing
-// there (exactly one factory definition per platform build).
-#if !defined(_WIN32)
+// ivideo::createVideoGpuBackend(), and on Android the GLES backend in
+// IVideo_gles.cpp owns it, so this file intentionally defines nothing there
+// (exactly one factory definition per platform build).
+#if !defined(_WIN32) && !defined(__ANDROID__)
 
 namespace ivideo {
 namespace {

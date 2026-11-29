@@ -1,11 +1,11 @@
 param(
     [string]$FFmpegVersion = "n8.0.3",
 
-    [ValidateSet("baseline", "smoke")]
-    [string]$Profile = "baseline",
+    [ValidateSet("baseline", "mobile", "smoke")]
+    [string]$Profile = "mobile",
 
-    [ValidateSet("arm64-v8a", "x86_64")]
-    [string[]]$Abis = @("arm64-v8a", "x86_64"),
+    [ValidateSet("arm64-v8a", "armeabi-v7a", "x86_64")]
+    [string[]]$Abis = @("arm64-v8a", "armeabi-v7a", "x86_64"),
 
     [string]$SourceDir = "",
 
@@ -111,20 +111,36 @@ if ([string]::IsNullOrWhiteSpace($CMakeExe)) {
 }
 
 if ([string]::IsNullOrWhiteSpace($NinjaExe)) {
+    # A real ninja.exe is required: CMake's -DCMAKE_MAKE_PROGRAM cannot use the
+    # depot_tools ninja.bat wrapper (it exits with "Could not find Ninja"), and
+    # a stale wrapper earlier in PATH must not shadow the Visual Studio copy.
+    $ninjaCandidates = @()
     $ninjaCommand = Get-Command ninja -ErrorAction SilentlyContinue
-    $NinjaExe = if ($null -ne $ninjaCommand) {
-        $ninjaCommand.Source
-    } else {
-        Resolve-FirstExistingPath @(
-            "D:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
-            "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
-            "D:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
-            "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
-        )
+    if ($null -ne $ninjaCommand) {
+        $ninjaCandidates += $ninjaCommand.Source
+    }
+    $ninjaCandidates += @(
+        "D:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
+        "C:\Program Files\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
+        "D:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
+        "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
+    )
+    foreach ($candidate in $ninjaCandidates) {
+        if ([string]::IsNullOrWhiteSpace($candidate) -or !(Test-Path -LiteralPath $candidate)) {
+            continue
+        }
+        if ($candidate -match '(?i)depot_tools|\.(bat|cmd|ps1)$') {
+            continue
+        }
+        $version = & $candidate --version 2>$null
+        if (($LASTEXITCODE -eq 0) -and ("$version" -match '^\d+\.\d+')) {
+            $NinjaExe = [IO.Path]::GetFullPath($candidate)
+            break
+        }
     }
 }
 if ([string]::IsNullOrWhiteSpace($NinjaExe)) {
-    throw "Ninja not found; pass -NinjaExe"
+    throw "A working ninja.exe was not found; pass -NinjaExe <path-to-ninja.exe>"
 }
 
 $toolchainFile = Join-Path $NdkDir "build\cmake\android.toolchain.cmake"
@@ -246,13 +262,32 @@ foreach ($abi in $Abis) {
         throw "Android $abi output still depends on a shared FFmpeg library: $ffmpegDependency"
     }
 
+    $programHeaders = & $readElf -lW $extensionLibraries[0].FullName
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not inspect Android ELF program headers for $abi"
+    }
+    $loadSegments = @($programHeaders | Select-String -Pattern '^\s*LOAD\s')
+    if ($loadSegments.Count -eq 0 -or @($loadSegments | Where-Object { $_.Line -notmatch '\s0x4000\s*$' }).Count -gt 0) {
+        throw "Android $abi output must use 0x4000 (16 KB) alignment for every PT_LOAD segment"
+    }
+
     $elfHeader = & $readElf -h $extensionLibraries[0].FullName
-    $expectedMachine = if ($abi -eq "arm64-v8a") { "AArch64" } else { "X86-64" }
-    if ($null -eq ($elfHeader | Select-String -SimpleMatch $expectedMachine)) {
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not inspect Android ELF machine type for $abi"
+    }
+    $expectedMachine = switch ($abi) {
+        "arm64-v8a" { "AArch64" }
+        "armeabi-v7a" { "ARM" }
+        "x86_64" { "X86-64" }
+    }
+    if ($null -eq ($elfHeader | Select-String -Pattern ('^\s*Machine:\s*(?:Advanced Micro Devices )?' + [regex]::Escape($expectedMachine) + '\s*$'))) {
         throw "Android $abi output has the wrong ELF machine type; expected $expectedMachine"
     }
 
     $dynamicSymbols = & $readElf --dyn-syms --wide $extensionLibraries[0].FullName
+    if ($LASTEXITCODE -ne 0) {
+        throw "Could not inspect Android ELF exports for $abi"
+    }
     foreach ($requiredSymbol in @(
         "JNI_OnLoad",
         "Java_com_gamemaker_ExtensionCore_ExtBridge_IVideoBridge_nativeRegister")) {
@@ -265,9 +300,12 @@ foreach ($abi in $Abis) {
     $results += [PSCustomObject]@{
         Abi = $abi
         Path = $extensionLibraries[0].FullName
+        SizeBytes = $extensionLibraries[0].Length
         SizeMiB = $sizeMiB
+        LoadAlignment = "0x4000"
     }
 }
 
 $results | Format-Table -AutoSize
-"Android single-library pipeline ready: profile=$Profile, FFmpeg=$FFmpegVersion, FFmpegApi=$FFmpegApiLevel, AndroidPlatform=$AndroidPlatform"
+$effectiveProfile = if ($SkipFFmpegBuild) { "prebuilt SDK under vendor/ffmpeg/android-static (canonical: mobile -O2)" } else { $Profile }
+"Android single-library pipeline ready: profile=$effectiveProfile, FFmpeg=$FFmpegVersion, FFmpegApi=$FFmpegApiLevel, AndroidPlatform=$AndroidPlatform"

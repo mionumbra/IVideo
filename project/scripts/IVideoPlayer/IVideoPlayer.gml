@@ -37,14 +37,14 @@
 #macro IV_STATUS_SLOT           60   // i32 last presented CPU slot
 
 // Packed ivideo_update() return value, see docs/ABI-v2.md "Packed return value".
-#macro IV_PACK_SERIAL_MASK      0xFFFFFFFF
-#macro IV_PACK_NEW_FRAME        (1 << 46)
-#macro IV_PACK_PLAYING          (1 << 47)
-#macro IV_PACK_ENDED            (1 << 48)
-#macro IV_PACK_ERROR            (1 << 49)
-#macro IV_PACK_GPU              (1 << 50)
-#macro IV_PACK_SEEKING          (1 << 51)
-#macro IV_PACK_REBIND           (1 << 52)
+#macro IV_PACK_SERIAL_MASK      int64(0xFFFFFFFF)
+#macro IV_PACK_NEW_FRAME        (int64(1) << int64(46))
+#macro IV_PACK_PLAYING          (int64(1) << int64(47))
+#macro IV_PACK_ENDED            (int64(1) << int64(48))
+#macro IV_PACK_ERROR            (int64(1) << int64(49))
+#macro IV_PACK_GPU              (int64(1) << int64(50))
+#macro IV_PACK_SEEKING          (int64(1) << int64(51))
+#macro IV_PACK_REBIND           (int64(1) << int64(52))
 
 /// @desc Initialise the process-wide GPU presentation context once, before the
 ///       first player is opened. The raw DX11 device/context/swapchain pointers
@@ -53,15 +53,27 @@
 /// @returns {Bool} true when the native GPU backend is initialised.
 /// @ignore
 function __ivideo_ensure_gpu() {
-	static __done = false;
 	static __available = false;
-	if (__done) return(__available);
-	__done = true;
+	// Retryable: an early call can run before a GPU context exists (for example
+	// when open() is reached from a non-draw context). Each open retries cheaply
+	// until the native layer reports a backend.
+	if (__available) return(true);
 
 	// Runner/benchmark hook: force the portable CPU presentation path even when
 	// a GPU backend exists, so CPU vs GPU A/B runs use identical game code and
 	// ivideo_set_gpu_context() is never called.
 	if (environment_get_variable("IVIDEO_TEST_FORCE_CPU") == "1") return(false);
+
+	// Android (GLES) has no platform pointers to hand over: the native layer
+	// binds its GPU backend to the runner's current EGL context as soon as this
+	// status query runs on the game/GL thread. This call is a cheap no-op on
+	// Windows before ivideo_set_gpu_context() (it returns 0).
+	if (ivideo_get_gpu_status() == 1) {
+		__available = true;
+		show_debug_message("[IVideo] ensure_gpu: native GPU backend available");
+		return(true);
+	}
+	show_debug_message("[IVideo] ensure_gpu: no native GPU backend (status=" + string(ivideo_get_gpu_status()) + "), trying platform context");
 
 	var _info = os_get_info();
 	// os_get_info() returns a DS Map reference (typeof "ref"), NOT a real.
@@ -138,6 +150,7 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 	_status_bound = false;
 	_frame_bytes = 0;                             // RGBA bytes of one output frame
 	_slot_count = 0;                              // negotiated CPU upload slots
+	_buffer_replaced = false;                    // latest sync bound a new CPU buffer
 	_error_reported = false;
 
 	// ---------------------------------------------------------------------
@@ -175,41 +188,38 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 	/// @param {Real} _generation Format generation reported by ivideo_update().
 	/// @returns {Bool}
 	static __syncFormat = function(_generation) {
+		_buffer_replaced = false;
 		if (handle <= 0) return(false);
 		if (!__ensureStatus()) return(false);
 
 		// Everything below is metadata peeked from the status buffer: no
 		// scalar extension getters run on this path either.
 		var _mode = buffer_peek(_status, IV_STATUS_PRESENT, buffer_s32);
-		var _out_width = buffer_peek(_status, IV_STATUS_OUTPUT_WIDTH, buffer_s32);
-		var _out_height = buffer_peek(_status, IV_STATUS_OUTPUT_HEIGHT, buffer_s32);
-		var _out_bytes = buffer_peek(_status, IV_STATUS_FRAME_BYTES, buffer_s32);
+		// NOTE: buffer_peek() returns int64, and int64/int64 is integer division
+		// (e.g. 1280 / 720 == 1), so every size that callers may use for
+		// aspect/scale math is cast to real right here.
+		var _out_width = real(buffer_peek(_status, IV_STATUS_OUTPUT_WIDTH, buffer_s32));
+		var _out_height = real(buffer_peek(_status, IV_STATUS_OUTPUT_HEIGHT, buffer_s32));
+		var _out_bytes = real(buffer_peek(_status, IV_STATUS_FRAME_BYTES, buffer_s32));
 		if ((_mode != IVideoPresentMode.SurfaceGPU) && (_mode != IVideoPresentMode.BufferCPU)) return(false);
 		if ((_out_width <= 0) || (_out_height <= 0) || (_out_bytes <= 0)) return(false);
 
-		source_width = buffer_peek(_status, IV_STATUS_SOURCE_WIDTH, buffer_s32);
-		source_height = buffer_peek(_status, IV_STATUS_SOURCE_HEIGHT, buffer_s32);
+		source_width = real(buffer_peek(_status, IV_STATUS_SOURCE_WIDTH, buffer_s32));
+		source_height = real(buffer_peek(_status, IV_STATUS_SOURCE_HEIGHT, buffer_s32));
 		duration = buffer_peek(_status, IV_STATUS_DURATION, buffer_f64);
 		frame_rate = buffer_peek(_status, IV_STATUS_FPS, buffer_f64);
 		decode_backend = buffer_peek(_status, IV_STATUS_DECODE, buffer_s32);
 
-		// Rebuild only what actually changed: a same-size surface is reused so a
-		// re-bind (device reset, present fallback) does not churn GameMaker
-		// resources every frame while the native side settles.
-		var _reuse_surface = surface_exists(surface)
-			&& (surface_get_width(surface) == _out_width)
-			&& (surface_get_height(surface) == _out_height);
-		if (_reuse_surface) {
-			if (buffer_exists(buffer)) buffer_delete(buffer);
-			buffer = -1;
-			_slot_count = 0;
-		} else {
-			__releaseOutput();
-			surface = surface_create(_out_width, _out_height, surface_rgba8unorm);
+		// Keep the upload allocation alive until native has replaced its pointer.
+		var _old_buffer = buffer;
+		var _reuse_buffer = ((buffer_exists(_old_buffer)) && ((buffer_get_size(_old_buffer)) >= _frame_bytes * 3) && (_frame_bytes == _out_bytes) && (_slot_count > 0));
+		var _reuse_surface = ((surface_exists(surface)) && ((surface_get_width(surface)) == _out_width) && ((surface_get_height(surface)) == _out_height));
+		if (!_reuse_surface) {
+			if (surface_exists(surface)) then surface_free(surface);
+			surface = (surface_create(_out_width, _out_height, surface_rgba8unorm));
 		};
-		width = _out_width;
-		height = _out_height;
-		_frame_bytes = _out_bytes;
+		width = (real(_out_width));
+		height = (real(_out_height));
 		if (!surface_exists(surface)) {
 			last_error = "IVideo: could not create the output surface";
 			return(false);
@@ -241,42 +251,32 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 		};
 
 		if (_mode == IVideoPresentMode.BufferCPU) {
-			// The native worker writes decoded RGBA directly into this buffer.
-			// Native negotiates at most 3 slots, so a triple buffer is created
-			// up front (a generation change is a cold path). The native side
-			// returns min(3, bytes / frame_bytes), so this yields 3 slots.
-			var _capacity = 3;
-			buffer = buffer_create(_frame_bytes * _capacity, buffer_fixed, 4);
-			if (!buffer_exists(buffer)) {
-				last_error = "IVideo: could not create the upload buffer";
-				return(false);
-			};
-			var _slots = ivideo_bind_upload_buffer(handle, buffer);
-			if (is_undefined(_slots) || (_slots <= 0)) {
-				// Transient: geometry may not be published yet. Retry next frame.
-				buffer_delete(buffer);
-				buffer = -1;
-				return(false);
-			};
-			var _grow_tries = 0;
-			while ((_slots > _capacity) && (_grow_tries < 3)) {
-				_grow_tries++;
-				_capacity = _slots;
-				buffer_delete(buffer);
-				buffer = buffer_create(_frame_bytes * _capacity, buffer_fixed, 4);
-				if (!buffer_exists(buffer)) {
+			// A surface-only loss keeps the existing slots and their pending frame.
+			if (!_reuse_buffer) {
+				var _capacity = 3;
+				var _new_buffer = (buffer_create(_out_bytes * _capacity, buffer_fixed, 4));
+				if (!buffer_exists(_new_buffer)) {
 					last_error = "IVideo: could not create the upload buffer";
 					return(false);
 				};
-				_slots = ivideo_bind_upload_buffer(handle, buffer);
-				if (is_undefined(_slots) || (_slots <= 0)) {
-					buffer_delete(buffer);
-					buffer = -1;
+				var _slots = (ivideo_bind_upload_buffer(handle, _new_buffer));
+				if ((is_undefined(_slots)) || (_slots <= 0)) {
+					// A rejected bind leaves the old allocation registered. Retry later.
+					buffer_delete(_new_buffer);
 					return(false);
 				};
+				buffer = _new_buffer;
+				_slot_count = _slots;
+				_buffer_replaced = true;
+				if ((buffer_exists(_old_buffer)) && (_old_buffer != buffer)) then buffer_delete(_old_buffer);
 			};
-			_slot_count = _slots;
+		} else {
+			// Successful GPU binding synchronously detaches the CPU upload target.
+			buffer = -1;
+			_slot_count = 0;
+			if (buffer_exists(_old_buffer)) then buffer_delete(_old_buffer);
 		};
+		_frame_bytes = _out_bytes;
 
 		present_mode = _mode;
 		format_generation = _generation;
@@ -317,6 +317,8 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 
 		handle = ivideo_open_ex(_path, limit_mode, limit_width, limit_height);
 		if (is_undefined(handle) || (handle <= 0)) {
+			if (buffer_exists(_status)) then buffer_delete(_status);
+			_status = -1;
 			handle = -1;
 			last_error = "Could not open video: " + string(_path);
 			return(false);
@@ -430,15 +432,16 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 			return(false);
 		};
 
-		var _serial = _packed & IV_PACK_SERIAL_MASK;
-		var _generation = (_packed >> 32) & 0xFFF;
-		var _slot = (_packed >> 44) & 3;
-		var _new_frame = (_packed & IV_PACK_NEW_FRAME) != 0;
-		var _playing = (_packed & IV_PACK_PLAYING) != 0;
-		var _ended = (_packed & IV_PACK_ENDED) != 0;
-		var _error = (_packed & IV_PACK_ERROR) != 0;
-		var _seeking = (_packed & IV_PACK_SEEKING) != 0;
-		var _rebind = (_packed & IV_PACK_REBIND) != 0;
+		var _bits = (int64(_packed));
+		var _serial = (_bits & IV_PACK_SERIAL_MASK);
+		var _generation = ((_bits >> int64(32)) & int64(0xFFF));
+		var _slot = ((_bits >> int64(44)) & int64(3));
+		var _new_frame = ((_bits & IV_PACK_NEW_FRAME) != 0);
+		var _playing = ((_bits & IV_PACK_PLAYING) != 0);
+		var _ended = ((_bits & IV_PACK_ENDED) != 0);
+		var _error = ((_bits & IV_PACK_ERROR) != 0);
+		var _seeking = ((_bits & IV_PACK_SEEKING) != 0);
+		var _rebind = ((_bits & IV_PACK_REBIND) != 0);
 
 		if (_error) {
 			state = IVideoState.Error;
@@ -464,7 +467,9 @@ function IVideoPlayer(_path = "", _limit_mode = IVideoOutputLimitMode.None, _lim
 		// Format change, GPU re-bind request or surface loss: rebuild once.
 		var _surface_ok = surface_exists(surface);
 		if ((_generation != format_generation) || _rebind || !_surface_ok) {
-			if (!__syncFormat(_generation)) return(false);
+			if (!__syncFormat(_generation)) then return(false);
+			// The packed slot predates this bind and cannot describe the new bytes.
+			if (_buffer_replaced && (present_mode == IVideoPresentMode.BufferCPU)) then _new_frame = false;
 			_surface_ok = true;
 		};
 

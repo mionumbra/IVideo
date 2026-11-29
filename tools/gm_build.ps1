@@ -244,7 +244,12 @@ function Invoke-GmCliCommand {
             & $gmCli @GmArguments 2>&1 | ForEach-Object {
                 $line = "$_"
                 $null = $logLines.Add($line)
-                $line
+                # Stream to the console only. Emitting the line into the function
+                # pipeline would make Invoke-GmCliCommand return an array of
+                # output lines plus the exit code, so callers comparing the
+                # result with -ne 0 always saw "true" and threw after a
+                # successful compile.
+                Write-Host $line
             }
             $code = $LASTEXITCODE
         } finally {

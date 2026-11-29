@@ -17,6 +17,7 @@
   "IncludedFiles":[
     {"$GMIncludedFile":"","%Name":".gitkeep","CopyToMask":-1,"filePath":"datafiles","name":".gitkeep","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
     {"$GMIncludedFile":"","%Name":"smoke.mp4","CopyToMask":-1,"filePath":"datafiles","name":"smoke.mp4","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
+    {"$GMIncludedFile":"","%Name":"perf-1080p60.mp4","CopyToMask":-1,"filePath":"datafiles","name":"perf-1080p60.mp4","resourceType":"GMIncludedFile","resourceVersion":"2.0",},
   ],
   "isEcma":false,
   "LibraryEmitters":[],

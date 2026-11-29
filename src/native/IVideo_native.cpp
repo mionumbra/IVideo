@@ -4,16 +4,17 @@
 #include "IVideo_gpu.h"
 #include "IVideo_platform_debug.h"
 
-#include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
-#include <vector>
+#include <unordered_map>
 
 using gm::wire::GMBuffer;
 using gm_enums::IVideoPresentMode;
@@ -22,6 +23,8 @@ namespace {
 
 std::mutex lifecycleMutex;
 std::mutex registryMutex;
+std::condition_variable closeCv;
+std::size_t activeCloses = 0;
 std::mutex gpuMutex;
 
 enum class LifecycleState {
@@ -32,22 +35,37 @@ enum class LifecycleState {
 
 LifecycleState lifecycleState = LifecycleState::Stopped;
 
-// Handles are monotonically increasing and never reused: the vector is indexed
-// by handle so a stale handle resolves to a null slot instead of an aliased
-// player (audit C-10).
+// Handles are monotonically increasing and never reused. Only live players
+// occupy registry storage, and stale handles cannot alias a later player.
 //
 // The registry and the GPU backend are intentionally heap-allocated and never
 // destroyed: DLL unload must never run player/backend destructors after their
 // D3D11 resources were released, and cross-TU static destruction order is not
 // controllable (this was the GPU-path exit crash). If ivideo_shutdown() is not
 // called the process just leaks these few objects on exit.
-std::vector<std::shared_ptr<VideoPlayerCore>>& registry()
+using PlayerRegistry = std::unordered_map<std::int32_t, std::shared_ptr<VideoPlayerCore>>;
+
+PlayerRegistry& registry()
 {
-    static auto* value = new std::vector<std::shared_ptr<VideoPlayerCore>>();
+    static auto* value = new PlayerRegistry();
     return *value;
 }
 
-std::atomic<std::int32_t> nextHandle{1};
+// Last issued ID, protected by registryMutex; saturation is permanent.
+std::int32_t nextHandle = 0;
+
+struct CloseCompletion {
+    std::shared_ptr<VideoPlayerCore> player;
+
+    ~CloseCompletion()
+    {
+        // Release the final local reference before allowing GPU shutdown.
+        player.reset();
+        std::lock_guard lock(registryMutex);
+        --activeCloses;
+        closeCv.notify_all();
+    }
+};
 
 std::unique_ptr<ivideo::IVideoGpuBackend>& gpuBackendHolder()
 {
@@ -63,11 +81,8 @@ std::shared_ptr<VideoPlayerCore> findPlayer(std::int32_t handle)
         return nullptr;
     }
     std::lock_guard lock(registryMutex);
-    const auto index = static_cast<std::size_t>(handle);
-    if (index >= registry().size()) {
-        return nullptr;
-    }
-    return registry()[index];
+    const auto found = registry().find(handle);
+    return found != registry().end() ? found->second : nullptr;
 }
 
 std::int32_t registerPlayer(std::shared_ptr<VideoPlayerCore> player)
@@ -75,31 +90,19 @@ std::int32_t registerPlayer(std::shared_ptr<VideoPlayerCore> player)
     if (!player) {
         return 0;
     }
-    const std::int32_t handle = nextHandle.fetch_add(1, std::memory_order_acq_rel);
-    if (handle <= 0) {
-        return 0;
-    }
     std::lock_guard lock(registryMutex);
-    const auto index = static_cast<std::size_t>(handle);
-    if (registry().size() <= index) {
-        registry().resize(index + 1);
-    }
-    if (registry()[index]) {
-        // Monotonic handles only collide after 2^31 opens; refuse rather than
-        // aliasing a live player.
+    if (nextHandle == std::numeric_limits<std::int32_t>::max()) {
         return 0;
     }
-    registry()[index] = std::move(player);
+    const std::int32_t handle = ++nextHandle;
+    registry().emplace(handle, std::move(player));
     return handle;
 }
 
 void unregisterPlayer(std::int32_t handle)
 {
     std::lock_guard lock(registryMutex);
-    const auto index = static_cast<std::size_t>(handle);
-    if (index < registry().size()) {
-        registry()[index].reset();
-    }
+    registry().erase(handle);
 }
 
 std::int32_t openPlayer(std::string_view path, OutputLimit outputLimit)
@@ -167,21 +170,23 @@ void ivideo_shutdown()
         return;
     }
     lifecycleState = LifecycleState::ShuttingDown;
-    std::vector<std::shared_ptr<VideoPlayerCore>> closing;
+    PlayerRegistry closing;
     {
         std::lock_guard lock(registryMutex);
         closing.swap(registry());
     }
-    ivideo::debug::write("ivideo_shutdown: closing %zu player(s)",
-        static_cast<std::size_t>(std::count_if(closing.begin(), closing.end(),
-            [](const auto& player) { return player != nullptr; })));
-    for (const auto& player : closing) {
-        if (player) {
-            player->close();
-            ivideo::debug::write("ivideo_shutdown: player closed");
-        }
+    ivideo::debug::write("ivideo_shutdown: closing %zu player(s)", closing.size());
+    for (const auto& entry : closing) {
+        entry.second->close();
+        ivideo::debug::write("ivideo_shutdown: player closed");
     }
     closing.clear();
+    {
+        // A concurrent close may already have removed its player from the map.
+        // Its decoder must finish before any shared GPU backend is destroyed.
+        std::unique_lock lock(registryMutex);
+        closeCv.wait(lock, [] { return activeCloses == 0; });
+    }
     ivideo::debug::write("ivideo_shutdown: all players closed; shutting down GPU backend");
     {
         std::lock_guard lock(gpuMutex);
@@ -246,6 +251,34 @@ bool ivideo_set_gpu_context(void* device, void* context, void* swapchain)
 
 std::int32_t ivideo_get_gpu_status()
 {
+    // Android (and any future GLES target) has no platform pointers to receive
+    // from GML: the backend binds itself to the runner's current EGL context the
+    // first time this is called on the game/GL thread. GML calls this from
+    // __ivideo_ensure_gpu() before the first player opens, which is exactly the
+    // moment the context is current, so players started afterwards see an
+    // installed backend and can publish the SurfaceGPU presentation mode.
+    if (gpuStatus.load(std::memory_order_acquire) == 0) {
+        std::lock_guard lock(gpuMutex);
+        if (gpuStatus.load(std::memory_order_acquire) == 0 && gpuBackendHolder() == nullptr) {
+            try {
+                auto backend = ivideo::createVideoGpuBackend();
+                if (backend != nullptr && backend->kind() == ivideo::GpuBackendKind::GLES) {
+                    const bool initialised = backend->initialize(nullptr, nullptr, nullptr);
+                    if (initialised && backend->available()) {
+                        gpuBackendHolder() = std::move(backend);
+                        VideoPlayerCore::setGpuBackend(gpuBackendHolder().get());
+                        gpuStatus.store(1, std::memory_order_release);
+                        ivideo::debug::write("ivideo_get_gpu_status: GLES backend installed (status=1)");
+                    } else {
+                        backend->shutdown();
+                        ivideo::debug::write("ivideo_get_gpu_status: GLES backend unavailable");
+                    }
+                }
+            } catch (...) {
+                ivideo::debug::error("ivideo_get_gpu_status: exception while creating the GLES backend");
+            }
+        }
+    }
     return gpuStatus.load(std::memory_order_acquire);
 }
 
@@ -268,14 +301,16 @@ bool ivideo_close(std::int32_t handle)
     std::shared_ptr<VideoPlayerCore> player;
     {
         std::lock_guard lock(registryMutex);
-        const auto index = static_cast<std::size_t>(handle);
-        if (handle <= 0 || index >= registry().size() || !registry()[index]) {
+        const auto found = registry().find(handle);
+        if (handle <= 0 || found == registry().end()) {
             return false;
         }
-        player = std::move(registry()[index]);
-        registry()[index].reset();
+        player = std::move(found->second);
+        registry().erase(found);
+        ++activeCloses;
     }
-    player->close();
+    const CloseCompletion completion{std::move(player)};
+    completion.player->close();
     return true;
 }
 

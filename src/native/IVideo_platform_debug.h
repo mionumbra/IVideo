@@ -19,14 +19,29 @@
 #include <string>
 #include <thread>
 
+#ifdef __ANDROID__
+#include <android/log.h>
+#include <sys/system_properties.h>
+#endif
+
 namespace ivideo::debug {
 
 inline bool enabled() noexcept
 {
+#ifdef __ANDROID__
+    // Android has no practical way to set process environment variables before
+    // the runner starts, and adb-set system properties are not reliably
+    // readable from an app sandbox on every device. During bring-up the ABI
+    // diagnostics therefore go to logcat unconditionally (tag IVideoDBG); they
+    // only fire on cold paths (open/format change/bind), not per frame.
+    return true;
+#else
     static const bool value = std::getenv("IVIDEO_DEBUG_LOG") != nullptr;
     return value;
+#endif
 }
 
+#ifndef __ANDROID__
 inline std::string logPath()
 {
     std::string path;
@@ -59,14 +74,27 @@ inline std::FILE* file() noexcept
     }();
     return handle;
 }
+#endif // !__ANDROID__
+
+inline std::mutex& logMutex() noexcept
+{
+    static std::mutex mutex;
+    return mutex;
+}
 
 inline void write(const char* format, ...) noexcept
 {
     if (!enabled()) {
         return;
     }
-    static std::mutex mutex;
-    std::lock_guard lock(mutex);
+#ifdef __ANDROID__
+    va_list arguments;
+    va_start(arguments, format);
+    __android_log_vprint(ANDROID_LOG_INFO, "IVideoDBG", format, arguments);
+    va_end(arguments);
+    return;
+#else
+    std::lock_guard lock(logMutex());
     std::FILE* output = file();
     if (output == nullptr) {
         return;
@@ -83,6 +111,7 @@ inline void write(const char* format, ...) noexcept
     va_end(arguments);
     std::fputc('\n', output);
     std::fflush(output);
+#endif
 }
 
 inline void error(const char* format, ...) noexcept
@@ -90,8 +119,14 @@ inline void error(const char* format, ...) noexcept
     if (!enabled()) {
         return;
     }
-    static std::mutex mutex;
-    std::lock_guard lock(mutex);
+#ifdef __ANDROID__
+    va_list arguments;
+    va_start(arguments, format);
+    __android_log_vprint(ANDROID_LOG_ERROR, "IVideoDBG", format, arguments);
+    va_end(arguments);
+    return;
+#else
+    std::lock_guard lock(logMutex());
     std::FILE* output = file();
     if (output == nullptr) {
         return;
@@ -108,6 +143,7 @@ inline void error(const char* format, ...) noexcept
     va_end(arguments);
     std::fputc('\n', output);
     std::fflush(output);
+#endif
 }
 
 } // namespace ivideo::debug

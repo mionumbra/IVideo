@@ -761,9 +761,13 @@ bool FFmpegDecoder::Impl::openAttempt(
             hwDeviceRef = av_buffer_ref(hwDevice.device);
             if (hwDeviceRef != nullptr) {
                 codecContext->hw_device_ctx = av_buffer_ref(hwDeviceRef);
-                codecContext->get_format = &Impl::getFormatCallback;
-                hwPixelFormat = static_cast<AVPixelFormat>(hwDevice.pixelFormat);
-                hardwareRequested = true;
+                if (codecContext->hw_device_ctx != nullptr) {
+                    codecContext->get_format = &Impl::getFormatCallback;
+                    hwPixelFormat = static_cast<AVPixelFormat>(hwDevice.pixelFormat);
+                    hardwareRequested = true;
+                } else {
+                    av_buffer_unref(&hwDeviceRef);
+                }
             }
         }
     }
@@ -794,6 +798,11 @@ bool FFmpegDecoder::Impl::openAttempt(
                 hwFramesInitMs = elapsedMs(poolStart);
                 if (initResult >= 0) {
                     codecContext->hw_frames_ctx = av_buffer_ref(framesRef);
+                    if (codecContext->hw_frames_ctx == nullptr) {
+                        av_buffer_unref(&framesRef);
+                        error = "Could not retain the hardware frames context";
+                        return false;
+                    }
                     hwFramesRef = framesRef;
                     hwFramesPoolActive = true;
                     ivideo::debug::write(
@@ -807,11 +816,13 @@ bool FFmpegDecoder::Impl::openAttempt(
                 }
             }
         }
-        const int extraHwFrames = environmentInt("IVIDEO_EXTRA_HW_FRAMES", -1);
-        if (extraHwFrames >= 0) {
-            codecContext->extra_hw_frames = extraHwFrames;
-            ivideo::debug::write("decoder: extra_hw_frames=%d", extraHwFrames);
-        }
+        // Queue entries, the retained presentation frame and the worker's
+        // borrowed frame must fit beside the decoder's reference surfaces.
+        constexpr int minimumExtraHwFrames = static_cast<int>(kMaximumGpuFramePoolCapacity) + 3;
+        const int extraHwFrames = std::max(minimumExtraHwFrames,
+            environmentInt("IVIDEO_EXTRA_HW_FRAMES", minimumExtraHwFrames));
+        codecContext->extra_hw_frames = extraHwFrames;
+        ivideo::debug::write("decoder: extra_hw_frames=%d", extraHwFrames);
         // Hardware decode shares GameMaker's immediate context; frame threading
         // multiplies the hw surface pool and adds flush/latency stalls without
         // helping (the GPU decoder is already parallel). Default to one decode
@@ -888,7 +899,8 @@ bool FFmpegDecoder::Impl::openAttempt(
         hardwareRequested = false;
         if (hwDeviceRef != nullptr) {
             av_buffer_unref(&hwDeviceRef);
-            codecContext->hw_device_ctx = nullptr;
+            // The codec owns its hw_device_ctx reference until close/free.
+            // Overwriting it here would leak that reference on software fallback.
             codecContext->get_format = nullptr;
         }
         backend = IVideoDecodeBackend::Software;
@@ -991,12 +1003,18 @@ bool FFmpegDecoder::seek(double seconds, std::string& error)
         error = "Decoder is not open";
         return false;
     }
-    if (!std::isfinite(seconds) || seconds < 0.0) {
+    std::int64_t target100ns = 0;
+    if (!secondsTo100ns(seconds, target100ns)) {
         error = "Invalid seek target";
         return false;
     }
-    const auto target100ns = static_cast<std::int64_t>(std::llround(seconds * 10'000'000.0));
+    target100ns = static_cast<std::int64_t>(std::llround(seconds * 10'000'000.0));
     const auto relativeTimestamp = av_rescale_q(target100ns, kHundredNanosecondTimeBase, impl_->stream->time_base);
+    if (relativeTimestamp < 0
+        || (impl_->startTimestamp > 0 && relativeTimestamp > INT64_MAX - impl_->startTimestamp)) {
+        error = "Seek timestamp exceeds the stream time base";
+        return false;
+    }
     const auto timestamp = impl_->startTimestamp + relativeTimestamp;
     const auto demuxStart = std::chrono::steady_clock::now();
     const int result = av_seek_frame(impl_->formatContext, impl_->streamIndex, timestamp, AVSEEK_FLAG_BACKWARD);

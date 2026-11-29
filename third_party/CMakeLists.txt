@@ -179,6 +179,7 @@ elseif(ANDROID)
 
     target_link_options(${EXT_MAIN_TARGET} PRIVATE
       "-Wl,--exclude-libs,ALL"
+      "-Wl,--gc-sections"
       "$<$<CONFIG:Release>:-Wl,--strip-all>"
     )
   else()

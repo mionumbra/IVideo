@@ -22,8 +22,32 @@ var _duration = test_first.getDuration();
 if (!test_paused) test_clock += (min(delta_time, 50000) / 1000000);
 if (_duration > 0) test_clock = test_clock mod _duration;
 
+var _update_start_us = get_timer();
 test_first.update(test_clock, test_paused);
 test_second.update((_duration > 0) ? ((test_clock + 0.25) mod _duration) : test_clock, test_paused);
+var _update_elapsed_us = get_timer() - _update_start_us;
+if (test_stage < 5) {
+	test_update_total_us += _update_elapsed_us;
+	test_update_samples++;
+	if (_update_elapsed_us > test_update_max_us) test_update_max_us = _update_elapsed_us;
+};
+
+// --- optional 1080p60 performance stage -----------------------------------
+// Measured in its own window so the small smoke players do not dilute the
+// number: one update() call for a 1920x1080@60 clip, which is the actual
+// main-thread cost a game pays at 1080p.
+if ((test_stage == 5) && (test_perf != -1)) {
+	var _perf_start_us = get_timer();
+	test_perf.update(test_clock, test_paused);
+	var _perf_elapsed_us = get_timer() - _perf_start_us;
+	test_perf_total_us += _perf_elapsed_us;
+	test_perf_samples++;
+	if (_perf_elapsed_us > test_perf_max_us) test_perf_max_us = _perf_elapsed_us;
+	if (test_perf.serial != test_perf_last_serial) {
+		test_perf_last_serial = test_perf.serial;
+		test_perf_frames++;
+	};
+};
 
 if ((test_first.state == IVideoState.Error) || (test_second.state == IVideoState.Error)) {
 	__ivideo_test_fail("decoder " + test_first.getError() + " / " + test_second.getError());
@@ -31,16 +55,20 @@ if ((test_first.state == IVideoState.Error) || (test_second.state == IVideoState
 };
 
 // --- serial monotonicity (whole run, both players) ------------------------
-if (test_first.serial < test_last_serial_global) {
+// A status serial of 0 means "no presented frame since the status buffer was
+// (re)bound", which legitimately happens after a GL surface/context change
+// (app switch, screen rotation, fold/unfold). Treat 0 as "not yet presented"
+// instead of a regression, and only advance the high-water mark on real serials.
+if ((test_first.serial > 0) && (test_first.serial < test_last_serial_global)) {
 	__ivideo_test_fail($"serial regression {test_last_serial_global}->{test_first.serial}");
 	exit;
 };
-if (test_second.serial < test_last_serial_global_second) {
+if ((test_second.serial > 0) && (test_second.serial < test_last_serial_global_second)) {
 	__ivideo_test_fail($"second serial regression {test_last_serial_global_second}->{test_second.serial}");
 	exit;
 };
-test_last_serial_global = test_first.serial;
-test_last_serial_global_second = test_second.serial;
+if (test_first.serial > 0) test_last_serial_global = test_first.serial;
+if (test_second.serial > 0) test_last_serial_global_second = test_second.serial;
 
 switch (test_stage) {
 	case 0:
@@ -50,14 +78,19 @@ switch (test_stage) {
 			// Conditional backend assertion: a GPU run must report D3D11VA +
 			// SurfaceGPU for BOTH players; otherwise the BufferCPU fallback is
 			// the expected path.
-			test_expect_gpu = (test_first.decode_backend == IVideoDecodeBackend.D3D11VA)
-				|| (test_first.present_mode == IVideoPresentMode.SurfaceGPU);
+			test_expect_gpu = (test_first.present_mode == IVideoPresentMode.SurfaceGPU)
+				|| (test_first.decode_backend == IVideoDecodeBackend.D3D11VA);
 			if (test_expect_gpu) {
 				test_tolerance = 40;
-				if ((test_first.decode_backend != IVideoDecodeBackend.D3D11VA)
-					|| (test_first.present_mode != IVideoPresentMode.SurfaceGPU)
-					|| (test_second.decode_backend != IVideoDecodeBackend.D3D11VA)
-					|| (test_second.present_mode != IVideoPresentMode.SurfaceGPU)) {
+				// Both players must present through the GPU. The decode backend is
+				// D3D11VA on Windows and Software (CPU decode + GPU YUV upload /
+				// shader conversion) or MediaCodec on Android GLES; a GPU present
+				// mode with a None decode backend is still a failure.
+				var _gpu_present_ok = (test_first.present_mode == IVideoPresentMode.SurfaceGPU)
+					&& (test_second.present_mode == IVideoPresentMode.SurfaceGPU);
+				var _gpu_decode_ok = (test_first.decode_backend != IVideoDecodeBackend.None)
+					&& (test_second.decode_backend != IVideoDecodeBackend.None);
+				if (!_gpu_present_ok || !_gpu_decode_ok) {
 					__ivideo_test_fail(
 						$"GPU path mismatch first decode={test_first.decode_backend} present={test_first.present_mode}"
 						+ $" second decode={test_second.decode_backend} present={test_second.present_mode}");
@@ -107,18 +140,30 @@ switch (test_stage) {
 			exit;
 		};
 
+		// --- regression: int64 integer division -------------------------
+		// buffer_peek() returns int64 and int64/int64 is integer division
+		// (1280 / 720 == 1). If the player ever publishes raw int64 sizes
+		// again, aspect math collapses to 1 and videos render as squares.
+		var _first_aspect = (test_first.width / test_first.height);
+		var _second_aspect = (test_second.width / test_second.height);
+		if ((abs((_first_aspect - (320 / 180))) > 0.0001)
+			|| (abs((_second_aspect - (160 / 90))) > 0.0001)) {
+			__ivideo_test_fail($"integer division: aspect {_first_aspect}/{_second_aspect} expected {320 / 180}/{160 / 90}");
+			exit;
+		};
+
 		// --- colour/layout + alpha coverage on the public surfaces --------
 		var _samples_320 = [[40, 40], [280, 40], [40, 140], [280, 140]];
 		var _samples_160 = [[20, 20], [140, 20], [20, 70], [140, 70]];
 
 		var _first_result = __ivideo_test_check_surface(test_first, readback_first, 320, 180, _samples_320, 1, test_tolerance);
 		if (!_first_result[0]) {
-			__ivideo_test_fail($"first layout sample={_first_result[1]} ch={_first_result[2]} expected={_first_result[3]} actual={_first_result[4]} tolerance={test_tolerance}");
+			__ivideo_test_fail($"first layout sample={_first_result[1]} ch={_first_result[2]} expected={_first_result[3]} actual={_first_result[4]} tolerance={test_tolerance} actual_rgba={_first_result[5]} expected_rgba={_first_result[6]}");
 			exit;
 		};
 		var _second_result = __ivideo_test_check_surface(test_second, readback_second, 160, 90, _samples_160, 2, test_tolerance);
 		if (!_second_result[0]) {
-			__ivideo_test_fail($"limited layout sample={_second_result[1]} ch={_second_result[2]} expected={_second_result[3]} actual={_second_result[4]} tolerance={test_tolerance}");
+			__ivideo_test_fail($"limited layout sample={_second_result[1]} ch={_second_result[2]} expected={_second_result[3]} actual={_second_result[4]} tolerance={test_tolerance} actual_rgba={_second_result[5]} expected_rgba={_second_result[6]}");
 			exit;
 		};
 		var _first_alpha = __ivideo_test_check_alpha(test_first, readback_first, 320, 180);
@@ -304,15 +349,29 @@ switch (test_stage) {
 				__ivideo_test_fail($"limited size changed to {test_second.width}x{test_second.height}");
 				exit;
 			};
-			show_debug_message(
-				$"IVIDEO_TEST_PASS handles={test_first.handle},{test_second.handle}"
-				+ $" backend={test_first.backend} decode={test_first.decode_backend} present={test_first.present_mode}"
-				+ $" size={test_first.width}x{test_first.height} limited={test_second.width}x{test_second.height}"
-				+ $" serial={test_first.serial} timestamp={string_format(test_first.timestamp, 0, 3)}"
-				+ $" new_frames={test_new_frames}/{test_new_frames_second} stress=10 integrity={integrity_checks}"
-				+ $" tolerance={test_tolerance} force_cpu={test_force_cpu}"
-				+ $" gpu_status={ivideo_get_gpu_status()} elapsed_ms={(get_timer() - test_start_ms) / 1000}");
+			// Correctness checks passed: move to the optional performance stage,
+			// which emits the single IVIDEO_TEST_PASS line (see case 5).
 			test_stage = 5;
+		};
+		break;
+	}
+
+	case 5:
+	{
+		// Optional 1920x1080@60 performance window, then the final PASS line.
+		if (test_perf == -1) {
+			__ivideo_test_pass_report();
+			test_stage = 6;
+			if (test_auto_exit) game_end();
+			break;
+		};
+
+		test_perf_steps++;
+		if (test_perf_steps >= test_perf_max_steps) {
+			__ivideo_test_pass_report();
+			test_stage = 6;
+			test_perf.close();
+			test_perf = -1;
 			if (test_auto_exit) game_end();
 		};
 		break;

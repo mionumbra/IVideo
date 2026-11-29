@@ -13,7 +13,7 @@ other targets fall back to a fully optimized CPU pipeline.
 | --- | --- | --- | --- |
 | Windows x64 (DX11) | FFmpeg D3D11VA hardware | GPU (VideoProcessor → GM surface) | GPU path implemented in v2 |
 | Windows x64 (fallback) | FFmpeg software (multithreaded) | GPU colour/shader or CPU upload | supported |
-| Android arm64-v8a / x86_64 | FFmpeg software | CPU upload | supported |
+| Android arm64-v8a / x86_64 | FFmpeg software | GPU (GLES2 YUV→RGB shader → GM surface texture) | GPU path implemented |
 | macOS / iOS | FFmpeg software | CPU upload | build integration ready |
 
 `ivideo_is_supported()` and `ivideo_get_backend()` report the library backend. The
@@ -30,11 +30,16 @@ GML (IVideoPlayer)
        Windows: D3D11VA hardware decode on the runner's own ID3D11Device
        other:   multithreaded software decode + GPU-shader/CPU conversion
   -> presentation
-       SurfaceGPU: ID3D11VideoProcessor blits NV12/P010 -> RGBA8 directly into the
-                   bound GameMaker surface (colour conversion + scaling on the GPU,
-                   no CPU copies, main thread only submits the blit)
-       BufferCPU:  decoded RGBA is written straight into a registered upload buffer;
-                   GML uploads the new frame with one buffer_set_surface()
+       SurfaceGPU (Windows): ID3D11VideoProcessor blits NV12/P010 -> RGBA8 directly
+                    into the bound GameMaker surface (colour conversion + scaling on
+                    the GPU, no CPU copies, main thread only submits the blit)
+       SurfaceGPU (Android): the decoder worker keeps YUV AVFrames; on the runner's
+                    GL thread Y/U/V planes are uploaded with glTexSubImage2D and a
+                    single GLES2 shader quad converts BT.601/709/2020 limited/full
+                    range YUV -> RGBA8 straight into the GameMaker surface texture
+                    (FBO attach of the current surface, then a full GL state restore)
+       BufferCPU:   decoded RGBA is written straight into a registered upload buffer;
+                    GML uploads the new frame with one buffer_set_surface()
   -> draw_surface(player.surface, ...) (or player.draw(...))
 ```
 
@@ -103,10 +108,77 @@ Pass `-Profile smoke` for the smallest FFmpeg; pass `-RegenerateBindings` only w
 `project/extensions/IVideo/IVideo.dll` is the only Windows extension binary required
 by the GameMaker project.
 
-The recommended Android Release build also embeds a trimmed static FFmpeg backend:
+The recommended Android Release build also embeds a trimmed static FFmpeg backend in
+a single `libIVideo.so` per ABI (no separate `libav*.so` files):
 
 ```powershell
+# 1. static FFmpeg SDKs (needs the NDK, Git Bash, GNU make and nasm on the host)
+pwsh -File vendor/ffmpeg/build_android_minimal.ps1 -Abi x86_64 -Profile mobile -Clean
+pwsh -File vendor/ffmpeg/build_android_minimal.ps1 -Abi arm64-v8a -Profile mobile -Clean
+
+# 2. extension .so for every ABI enabled in the GameMaker Android options
 pwsh -File tools/build_android_single_so.ps1 -Clean
+```
+
+`build_android_minimal.ps1` writes the SDK under `vendor/ffmpeg/android-static/<abi>`
+and `build_android_single_so.ps1` stages the stripped result into
+`project/extensions/IVideo/AndroidSource/libs/<abi>/libIVideo.so`.
+
+**Every enabled ABI needs its own `libIVideo.so`.** The Java bridge calls
+`System.loadLibrary("IVideo")`, so an APK that only ships the x86_64 slice still
+installs on an arm64 device but the extension fails to initialise
+(`UnsatisfiedLinkError`).
+
+Measured size (NDK r30, FFmpeg n8.0.3, `mobile` profile at -O2): one stripped
+`libIVideo.so` = **5.53 MiB** (x86_64) / **3.83 MiB** (arm64-v8a; ~12 MiB static
+FFmpeg archives before stripping, FFmpeg is ~90 % of the binary), versus ~93 MiB
+of shared FFmpeg DLLs that the pre-refactor Windows payload shipped. Profile
+tiers, -O2 vs -O3 measurements and the exact FFmpeg flags:
+[docs/dev/android-size-notes.md](docs/dev/android-size-notes.md).
+
+Android graphics/threading design and the GLES2 surface presentation path:
+[docs/dev/android-graphics-notes.md](docs/dev/android-graphics-notes.md).
+Implementation status, the bugs found during bring-up (luma upload, EGL context
+loss on lock screen, stale `glGetError`), the validation matrix and the measured
+main-thread cost: [docs/dev/android-implementation-notes.md](docs/dev/android-implementation-notes.md).
+
+Measured on a vivo V2505A (arm64, Android 16) with the runner test's 1080p60
+performance stage: the GLES presentation path costs **≈0.31 ms per 1080p60 frame
+on the game thread** (CPU upload path ≈0.41 ms plus worker-side RGBA conversion),
+and two 320x180 players together cost ≈0.23 ms per step. The Android GPU path is
+enabled automatically; `debug.ivideo.gles 0` forces the CPU path for A/B runs.
+
+### Android build / install / run harness
+
+`tools/gm_android.ps1` wraps the GameMaker Android flow end to end (Igor `Package`,
+real IDE keystore injection, install/launch/logcat, per-ABI lib and 16 KB page checks):
+
+```powershell
+pwsh -File tools/gm_android.ps1 -Action package    # APK -> out\android\IVideo.apk
+pwsh -File tools/gm_android.ps1 -Action run        # install + launch + test markers
+pwsh -File tools/gm_android.ps1 -Action logcat     # dump main/crash/system logs
+pwsh -File tools/gm_android.ps1 -Action devices    # adb devices + ABI/page-size facts
+```
+
+Known GameMaker CLI bug: `gm-cli compile --target=android` fails because Igor's
+Compile action never calls `AndroidUtils.SetAndroidPaths()` (the adb path stays empty);
+only the **Package** action sets it, so the harness uses `gm-cli package`. gm-cli can
+also hang after the APK has already been written; the harness watches the output APK
+and terminates the hung process tree.
+
+Fast extension iteration loop (rebuild `.so` + APK, install, run, collect the native
+and test markers):
+
+```powershell
+pwsh -File tools/android_dev_cycle.ps1
+```
+
+Native diagnostics on device (no rebuild needed):
+
+```bash
+adb shell setprop debug.ivideo.gles 0        # force the portable CPU path
+adb shell setprop debug.ivideo.gles_debug 2  # debug shader: 1=solid,2=Y,3=U,4=V
+adb logcat -s IVideoGLES IVideoDBG yoyo      # GL backend, core, GML/test markers
 ```
 
 Development builds can link shared FFmpeg instead (see `third_party/CMakeLists.txt`
@@ -121,6 +193,20 @@ external clocks, frame copy, seek, output reconfiguration):
 pwsh -File tests/smoke.ps1
 ```
 
+The GameMaker runner test (the same harness that produces `IVIDEO_TEST_PASS`) runs
+on every platform. On Android it also validates both public surfaces' colour
+quadrants, alpha coverage, seeks and the GPU presentation path, and it can run an
+optional 1920x1080@60 performance stage:
+
+```powershell
+# emulator / device: install, launch, poll markers, dump logcat
+pwsh -File tools/gm_android.ps1 -Action run
+# real device acceptance incl. the pause/resume (EGL context loss) scenario
+pwsh -File tools/android_device_check.ps1 -Serial <serial>
+# 1080p60 performance stage (project/datafiles/perf-1080p60.mp4 ships with the test)
+pwsh -File tools/android_dev_cycle.ps1 -PerfClip bench\media\1080p60.mp4
+```
+
 ## Performance Benchmark
 
 A dedicated GameMaker benchmark project and driver script measure the real
@@ -133,7 +219,9 @@ pwsh -File tests/bench.ps1 -Tag baseline
 ```
 
 Results land under `bench/results/`. See [docs/PERFORMANCE.md](docs/PERFORMANCE.md)
-for the before/after tables and methodology.
+for the before/after tables and methodology. Android numbers measured with the
+runner test's performance stage are in
+[docs/dev/android-implementation-notes.md](docs/dev/android-implementation-notes.md).
 
 ## GameMaker Integration
 
@@ -180,6 +268,12 @@ Output limit modes:
 Call `player.setOutputLimit(mode, width, height)` to change the mode at runtime.
 `player.width` / `player.height` describe the output surface; `player.source_width` /
 `player.source_height` describe the decoded source frame.
+> **int64 note:** dimensions come from the native status buffer via `buffer_peek()`,
+> which returns `int64` on GameMaker LTS 2026. `int64 / int64` is *integer* division,
+> so `player.width / player.height` would evaluate to `1` for a 1280x720 video and
+> squash the picture to a square. The player therefore casts everything to `real()`
+> before publishing it; if you do aspect math yourself, keep the `real()` casts
+> (`real(player.width) / real(player.height)`).
 
 The player exposes `open()`, `reopen()`, `play()`, `pause()`, `seek()`, `getState()`,
 `getDuration()`, `getTimestamp()`, `getError()` and the public fields `state`,
